@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documento de diseño · MMA Fighters</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Reutilizo la hoja de la web; los estilos propios de este documento están en el bloque "Documento de diseño" -->
+    <link rel="stylesheet" href="css/estilos.css">
+    <!-- Huevo de pascua: escribe "king" con el teclado -->
+    <script src="js/easter-egg.js" defer></script>
+</head>
+
+<body>
+
+    <header class="cabecera">
+        <nav class="navegacion" aria-label="Navegación principal">
+            <a class="logo" href="index.html"><img src="img/logo-ufc.png" alt="UFC · Inicio" width="646" height="230"></a>
+            <ul class="enlaces">
+                <li><a href="index.html">Luchadores</a></li>
+                <li><a href="leyendas.html">Hall of Fame</a></li>
+                <li><a href="arenas.html">Arenas</a></li>
+                <li><a href="peleas.html">Peleas</a></li>
+                <li><a href="diseno.html" aria-current="page">Diseño</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="documento">
+
+        <h1>Documento de diseño</h1>
+        <p>Buscador de luchadores de MMA que consume la API de API-Sports. Este documento explica qué API uso, cómo me comunico con ella, qué datos muestro y qué problemas tuve.</p>
+
+        <!-- ===================== 1. API ===================== -->
+        <section aria-labelledby="api">
+            <h2 id="api">1. La API elegida y por qué</h2>
+            <p>Uso <strong>API-Sports MMA</strong> (<code>https://v1.mma.api-sports.io</code>), con documentación oficial en <a href="https://api-sports.io/documentation/mma/v1">api-sports.io/documentation/mma/v1</a>.</p>
+            <ul>
+                <li><strong>Tema:</strong> quería hacer algo de la UFC y esta API tiene luchadores con foto, categoría, medidas, equipo y récord de combates.</li>
+                <li><strong>Permite buscar y filtrar en el servidor</strong> (<code>search</code> y <code>category</code>), así que cada interacción del usuario es una petición nueva y no tengo que descargarlo todo.</li>
+                <li><strong>Plan gratuito suficiente:</strong> 100 peticiones al día y 10 por minuto, sin tarjeta.</li>
+                <li><strong>Funciona desde el navegador:</strong> responde con la cabecera <code>Access-Control-Allow-Origin: *</code> (CORS), así que puedo llamarla con <code>fetch</code> desde una web estática en GitHub Pages sin servidor propio.</li>
+                <li>Antes probé la API de rankings de ESPN, que no necesita clave, pero no está documentada oficialmente y no permite buscar luchadores por nombre.</li>
+            </ul>
+
+            <h3>Cómo funciona la comunicación</h3>
+            <ol>
+                <li>El navegador hace una petición <code>GET</code> con <code>fetch</code>. Lo que quiero filtrar va en la URL como parámetro: <code>/fighters?search=jones</code>. La URL la monto con <code>new URL()</code> y <code>URLSearchParams</code>, que codifican los espacios y apóstrofos (<code>Women's Flyweight</code> → <code>Women%27s+Flyweight</code>).</li>
+                <li>La clave <strong>no va en la URL sino en una cabecera</strong>: <code>x-apisports-key</code>. Como es una cabecera personalizada, el navegador primero envía una petición <code>OPTIONS</code> (preflight) para preguntar si está permitida; se ve en la pestaña Network.</li>
+                <li>El servidor responde con un JSON que siempre tiene la misma forma: <code>get</code>, <code>parameters</code>, <code>errors</code>, <code>results</code> y <code>response</code>. Los datos están en <code>response</code>.</li>
+                <li>Compruebo dos cosas: <code>respuesta.ok</code> (que el código HTTP sea 2xx) y que <code>errors</code> esté vacío, porque la API devuelve algunos errores (límite diario, restricciones del plan) <strong>con código 200</strong>.</li>
+                <li>Con los datos de <code>response</code> creo los elementos con <code>createElement</code> y <code>textContent</code>.</li>
+            </ol>
+        </section>
+
+        <!-- ===================== 2. Endpoints ===================== -->
+        <section aria-labelledby="endpoints">
+            <h2 id="endpoints">2. Endpoints que uso</h2>
+            <p>Todas las peticiones son <code>GET</code> a <code>https://v1.mma.api-sports.io</code> con la cabecera <code>x-apisports-key</code>.</p>
+            <div class="tabla-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">URL</th>
+                            <th scope="col">Parámetros</th>
+                            <th scope="col">Para qué</th>
+                            <th scope="col">Cuándo se pide</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>/categories</code></td>
+                            <td>Ninguno</td>
+                            <td>Lista de categorías de peso. Me quedo con las 11 divisiones oficiales de la UFC y creo un botón para cada una.</td>
+                            <td>Al cargar la página (en paralelo con la siguiente, con <code>Promise.all</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>/fighters</code></td>
+                            <td><code>category</code> = nombre en inglés, p. ej. <code>Heavyweight</code></td>
+                            <td>Todos los luchadores de una categoría.</td>
+                            <td>Al cargar la página y cada vez que se cambia el filtro.</td>
+                        </tr>
+                        <tr>
+                            <td><code>/fighters</code></td>
+                            <td><code>search</code> = texto (mínimo 3 letras)</td>
+                            <td>Buscar luchadores por nombre.</td>
+                            <td>Al enviar el buscador.</td>
+                        </tr>
+                        <tr>
+                            <td><code>/fighters</code></td>
+                            <td><code>search</code> = nombre del campeón, p. ej. <code>Sean Strickland</code></td>
+                            <td>Recuperar al campeón de una división cuando la API no lo incluye en ella.</td>
+                            <td>Solo si falta el campeón en la respuesta de su división, y una sola vez: se guarda en <code>localStorage</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>/fighters</code></td>
+                            <td><code>id</code> = id del luchador, p. ej. <code>214</code></td>
+                            <td>Altura, peso, alcance y guardia para el reverso de los cromos.</td>
+                            <td>Al dar la vuelta a un cromo del Hall of Fame, a la vez que el récord (<code>Promise.all</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>/fighters/records</code></td>
+                            <td><code>id</code> = id del luchador, p. ej. <code>214</code></td>
+                            <td>Victorias, derrotas, empates, KO y sumisiones.</td>
+                            <td>Al abrir la ficha de un luchador en el buscador y al dar la vuelta a un cromo del Hall of Fame (se guarda en <code>localStorage</code> para no repetirla).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================== 3. JSON ===================== -->
+        <section aria-labelledby="json">
+            <h2 id="json">3. Fragmento del JSON</h2>
+            <p>Respuesta real de <code>/fighters?search=jones</code>, recortada a un luchador. En <mark>rojo</mark> los campos que muestro en la web.</p>
+<pre><code>{
+  "get": "fighters",
+  "parameters": { "search": "jones" },
+  <mark>"errors"</mark>: [],              <span>← si no está vacío, muestro el error</span>
+  "results": 9,
+  <mark>"response"</mark>: [               <span>← array que recorro para crear las tarjetas</span>
+    {
+      <mark>"id"</mark>: 214,                <span>← lo envío a /fighters/records</span>
+      <mark>"name"</mark>: "Jon Jones",
+      <mark>"nickname"</mark>: "Bones",
+      <mark>"photo"</mark>: "https://media.api-sports.io/mma/fighters/214.png",
+      "gender": "M",
+      <mark>"birth_date"</mark>: null,       <span>← calculo la edad con esto</span>
+      "age": null,              <span>← no lo uso: está desactualizado</span>
+      <mark>"height"</mark>: "6' 4'",        <span>← lo paso a cm</span>
+      <mark>"weight"</mark>: "238 lbs",      <span>← lo paso a kg</span>
+      <mark>"reach"</mark>: "84.5'",         <span>← lo paso a cm</span>
+      <mark>"stance"</mark>: "Orthodox",     <span>← lo traduzco</span>
+      <mark>"category"</mark>: "Heavyweight",<span>← lo traduzco</span>
+      "team": { "id": 44, <mark>"name"</mark>: "Jackson's MMA Acoma" },
+      "last_update": "2025-06-04T14:57:33+00:00"
+    }
+  ]
+}</code></pre>
+
+            <p>Respuesta de <code>/fighters/records?id=214</code>:</p>
+<pre><code>{
+  "get": "fighters/records",
+  "response": [
+    {
+      "fighter": { "id": 214, "name": "Jon Jones", "photo": "..." },
+      "total": { <mark>"win"</mark>: 28, <mark>"loss"</mark>: 1, <mark>"draw"</mark>: 0 },
+      "ko":    { <mark>"win"</mark>: 11, "loss": 0 },
+      "sub":   { <mark>"win"</mark>: 7,  "loss": 0 }
+    }
+  ]
+}</code></pre>
+        </section>
+
+        <!-- ===================== 4. Diseño ===================== -->
+        <section aria-labelledby="interfaz">
+            <h2 id="interfaz">4. Decisiones de diseño de la interfaz</h2>
+            <ul>
+                <li><strong>Estética:</strong> negro, blanco y rojo, como la imagen de la UFC, con la tipografía Oswald en mayúsculas para los títulos. Cada luchador es una tarjeta tipo cromo.</li>
+                <li><strong>Enlaces del pie:</strong> todas las páginas acaban con mis enlaces a LinkedIn, portfolio y GitHub dentro de un <code>&lt;nav aria-label="Perfiles del autor"&gt;</code>. Los iconos son SVG escritos en el propio HTML (sin librerías ni peticiones extra) con <code>aria-hidden="true"</code>, así el lector de pantalla lee solo «LinkedIn», «Portfolio» y «GitHub». Se abren en otra pestaña con <code>rel="noopener"</code> y tienen foco visible en rojo.</li>
+                <li><strong>Mobile first:</strong> en móvil (360 px) hay una tarjeta por fila y el buscador encima del filtro; a partir de 600 px hay dos columnas y a partir de 1024 px, tres. Las tablas y el JSON de este documento hacen scroll dentro de su caja para que la página no tenga scroll horizontal.</li>
+                <li><strong>Nunca en blanco:</strong> al entrar se cargan directamente los luchadores de peso pesado (o la última búsqueda, guardada en <code>localStorage</code>). Siempre hay un mensaje visible: «Cargando…», el número de resultados, «No se ha encontrado ningún luchador» o el error.</li>
+                <li><strong>Buscador:</strong> lo rediseñé para que fuera más cómodo. El campo es más grande y es un <code>&lt;form&gt;</code>, así que se puede buscar con Enter. Mientras escribes, un <code>&lt;datalist&gt;</code> propone nombres de luchadores que ya han llegado de la API (se guardan en <code>localStorage</code>); al elegir uno se busca directamente, sin errores de escritura y sin gastar peticiones extra. Debajo aparecen las 5 últimas búsquedas como botones para repetirlas con un clic, y se pueden borrar.</li>
+                <li><strong>Solo divisiones oficiales:</strong> antes había un <code>&lt;select&gt;</code> con todas las categorías de <code>/categories</code>, incluidas algunas que no existen como división (peso pactado, peso libre, superpesado, pluma femenino). Ahora sigo pidiendo <code>/categories</code>, pero solo muestro las 11 divisiones oficiales de la UFC (8 masculinas y 3 femeninas), como botones agrupados por masculino y femenino con <code>aria-pressed</code>. Si <code>/categories</code> falla, los botones se crean igual con mi lista, porque los nombres coinciden con los de la API.</li>
+                <li><strong>Orden por ranking:</strong> los resultados salen del campeón hacia abajo (campeón, #1, #2… #15) y después el resto por orden alfabético. Cada tarjeta clasificada lleva una insignia con su puesto, y la del campeón lleva el marco dorado. La API no tiene ranking, así que copié en <code>main.js</code> el ranking oficial de <a href="https://www.ufc.com/rankings">ufc.com/rankings</a> (noviembre de 2026) y ordeno con él en el navegador, sin cambiar nada de lo que se pide a la API.</li>
+                <li><strong>Solo el ranking por defecto:</strong> al elegir una categoría se ven el campeón y los clasificados, no los 238 luchadores. El botón «Ver los N luchadores» enseña la lista entera. No vuelve a pedir nada: filtra el array que ya llegó.</li>
+                <li><strong>Hall of Fame (<code>leyendas.html</code>):</strong> una segunda página con 44 cromos: arriba, 20 luchadores en activo, y abajo, 24 leyendas retiradas. Comprobé en diciembre de 2026 quién sigue compitiendo: McGregor, Amanda Nunes, Ngannou y Nate Diaz volvieron a pelear en 2026 (Ngannou y Diaz fuera de la UFC), así que pasaron a «En activo»; Jon Jones y Cejudo se retiraron, y Aldo ya solo hace grappling. Los cromos se numeran en el orden en que salen en la página. Para que se distingan de las tarjetas del buscador, los cromos usan fotos de acción propias en vertical (patadas, cinturones, poses). Cada cromo se da la vuelta con un giro 3D en CSS (<code>rotateY</code>, <code>backface-visibility</code>) y en el reverso muestra las estadísticas y el récord, que se piden a la API en ese momento y se guardan en <code>localStorage</code> para no repetir la petición. Al principio había un botón «Lo tengo» con un contador de la colección, pero lo quité: los cromos no se pueden conseguir de verdad, así que no tenía sentido. La época y los logros los escribí yo, porque la API no tiene historia de los luchadores.</li>
+                <li><strong>Diseño de los cromos:</strong> todos tienen el mismo tamaño de carta (5:7, con <code>aspect-ratio</code>) y las dos caras ocupan el mismo hueco (<code>position: absolute; inset: 0</code>), así que el álbum no se descuadra al darles la vuelta. El estilo es minimalista, con dos decoraciones de Hall of Fame: los retirados llevan oro (marco, doble filete con <code>box-shadow</code> <code>inset</code> y una cinta dorada «★ Hall of Fame») y los que están en activo, platino (lo mismo en plata, con la cinta «● En activo»). Cada grupo solo cambia unas variables de CSS (<code>--marco</code>, <code>--fondo-arriba</code>...), así que el resto del CSS es común. La foto va en su ventana sin nada encima. El cromo se gira «de un golpe» con el botón del puño (un dibujo propio, <code>img/puno.png</code>, coloreado en oro o plata con <code>filter</code>; con <code>aria-label</code> para el lector de pantalla y que sirve con el teclado). Al pulsar, JS añade la clase <code>golpe</code>: el puño sale disparado y el cromo se sacude (<code>@keyframes</code> con las propiedades <code>translate</code> y <code>rotate</code>, que se suman al <code>transform</code> del giro sin pisarlo). 170 ms después se gira, para que parezca que lo ha girado el golpe. Si el sistema pide menos movimiento (<code>prefers-reduced-motion</code>), no hay golpe y gira al momento. El foco solo se mueve al botón de la otra cara si se ha girado con el teclado (<code>evento.detail === 0</code>), y el contorno de foco va en el color del metal, no en rojo. La categoría de peso va en una burbuja plateada (<code>border-radius: 999px</code>) con la fuente de los títulos, Oswald, que recuerda a la de la UFC. Al principio cada categoría tenía su propio color, pero con tantos colores el álbum quedaba desigual. Antes probé un diseño más vistoso (brillo holográfico, degradados por categoría e inclinación 3D al mover el ratón), pero recargaba demasiado la página y quitaba protagonismo a las fotos. Al pasar el ratón el cromo solo sube un poco. Cada foto tiene un <code>encuadre</code> (<code>object-position</code>) para que no se corte la cara. En el reverso, las casillas de estadísticas existen desde el principio con «…», y al llegar los datos solo cambia su texto: nada se mueve. Si un luchador no tiene foto propia, se usa la de la API entera (<code>object-fit: contain</code>) sobre un fondo claro, a juego con su fondo blanco.</li>
+                <li><strong>Arenas míticas (<code>arenas.html</code>):</strong> una tercera página con 13 recintos históricos de la UFC en orden cronológico, desde UFC 1 en Denver (1993) hasta el jardín de la Casa Blanca (2026). La API no tiene datos de recintos, así que los recogí de ufc.com, Guinness World Records y prensa deportiva, y están en un array en <code>js/arenas.js</code>. Las cinco más importantes (McNichols, Madison Square Garden, T-Mobile Arena, Marvel Stadium y Sphere) tienen <code>iconica: true</code>: salen arriba, en su propio bloque, en tarjetas grandes una debajo de otra, con la foto a un lado, la historia contada en varios párrafos y tres datos clave en una lista de definiciones (<code>&lt;dl&gt;</code>); la foto alterna de lado para que no queden todas iguales. El resto va debajo, en otro bloque con una rejilla de tarjetas iguales. Al principio estaban todas mezcladas en la misma rejilla y cada tarjeta grande dejaba filas con una tarjeta pequeña suelta; ahora están separadas y <code>arenas.js</code> elige cuántas columnas usar según cuántas tarjetas hay (<code>data-columnas</code>: 8 → 4 columnas, 6 → 3), para que todas las filas queden completas. Las tarjetas se crean con <code>createElement</code> y se pueden filtrar por tipo (pabellón, estadio o única) con botones que usan <code>aria-pressed</code>; el último filtro se guarda en <code>localStorage</code>. Al principio el Santiago Bernabéu ocupaba un gran destacado arriba, pero lo moví al final en un bloque pequeño: nunca ha acogido a la UFC, así que no tenía sentido que pesara más que las arenas con historia. Allí, dos barras comparan su aforo (más de 80.000) con el récord de público de la UFC (57.127, UFC 243); su ancho viene de una variable CSS (<code>--ancho</code>). Con los filtros «Estadios» y «Únicas» quedaba una tarjeta grande y debajo una pequeña suelta (Marvel Stadium + Rogers Centre, Sphere + Casa Blanca), y se veía raro. Ahora, si un filtro deja una sola arena normal debajo de las icónicas, esa también sale en grande con la misma función (<code>crearTarjetaIconica</code>): su historia es el único párrafo y su cifra la única casilla, pero sin el sello «Icónica» ni el borde dorado (clase <code>sin-sello</code>). Además, en las icónicas la foto ya no decide el alto de la tarjeta (<code>height: 0</code> + <code>min-height: 100%</code>): antes una foto vertical, como la del Madison Square Garden, hacía su tarjeta más alta que las demás.</li>
+                <li><strong>Mejores peleas (<code>peleas.html</code>):</strong> una cuarta página con el top 10 de peleas de la historia de la UFC, de Lawler contra MacDonald II (#1) a Poirier contra Holloway II (#10). El plan gratuito de la API no da acceso a peleas antiguas, así que los datos están en un array en <code>js/peleas.js</code> (de ufc.com y prensa deportiva) y el orden es una elección propia. Sigue la misma estructura que Arenas para que la web sea coherente: el podio (puestos 1 a 3) en tarjetas grandes con la historia en varios párrafos y tres datos clave, en oro, plata y bronce con una variable CSS (<code>--tono</code>); del 4 al 10 en una rejilla. Al principio iban en 4 columnas (una fila de 4 y otra de 3, con un hueco) y las tarjetas eran estrechas; ahora, si al quitar la primera las demás llenan filas de 3, la primera (Khabib contra McGregor) sale destacada a todo el ancho, con la foto a un lado y el texto al otro, y el resto va en 3 columnas (<code>data-columnas</code>): 7 → 1 + 6, y con el filtro «Era moderna», 4 → 1 + 3. Cada pelea usa una foto real del combate sacada de ufc.com (Hall of Fame, eventos y noticias). Al principio mezclaba fotos, gráficos del Hall of Fame y carteles de los eventos, pero quedaba desigual y lo cambié para que todas las tarjetas sean iguales (si falta la imagen, la tarjeta dibuja un cartel con los dos apellidos en rojo y azul, como las esquinas del octágono). Todas llenan su hueco con <code>object-fit: cover</code> y un <code>encuadre</code> propio (<code>object-position</code>) que elige qué parte de la foto se ve. Probé a enseñar los carteles verticales enteros con la propia imagen desenfocada de fondo, pero visualmente quedaba peor y lo descarté. Solo pongo el campo <code>poster</code> cuando el archivo existe, para que nunca se pida una imagen que no está (y no salgan errores 404). El cartel es decorativo (<code>aria-hidden</code>), así que el título lleva un texto oculto («Puesto 4:») para el lector de pantalla. Se filtra por época (inicios, era dorada, era moderna) con botones <code>aria-pressed</code> y la elección se guarda en <code>localStorage</code>. Si la pelea fue en una arena de <code>arenas.html</code>, el nombre es un enlace a su tarjeta (<code>arenas.html#t-mobile</code>); para que funcione aunque haya un filtro guardado que la oculte, <code>arenas.js</code> mira <code>location.hash</code> y en ese caso pinta todas las arenas y se desplaza hasta ella. Al filtrar por época salen pocas peleas (de 2 a 4) y mezclar tarjetas grandes del podio con pequeñas quedaba desigual, así que con cualquier filtro <strong>todas</strong> las peleas salen en grande con la misma función que el podio (<code>crearTarjetaPodio</code>); las del 4 al 10 van en rojo y sin medalla (clase <code>sin-medalla</code>). Para eso todas las peleas tienen ahora su historia en tres párrafos (<code>detalle</code>) y tres datos clave (<code>datos</code>); el resumen corto (<code>historia</code>) se sigue usando en la rejilla de «Todas». Como en grande la foto se recorta más por los lados, una pelea puede llevar un segundo encuadre (<code>encuadreGrande</code>) para que no se corte a ninguno de los dos luchadores.</li>
+                <li><strong>Fondo:</strong> el fondo de todas las páginas es un octágono con focos. La imagen original era vertical, así que la compuse en horizontal (1920×1080): el octágono va en el centro y los laterales se rellenan con el color del borde de la foto, fila a fila, oscureciéndose hacia los extremos. En el CSS lleva encima un degradado negro semitransparente para que el texto se lea, <code>background-size: cover</code> para adaptarse a cualquier pantalla y <code>background-attachment: fixed</code> para que se quede quieto al hacer scroll.</li>
+                <li><strong>Logo:</strong> el logo de la UFC de la barra de navegación lo pasé de JPG (con el fondo de cuadros pintado) a PNG transparente, para que se vea bien sobre el fondo negro.</li>
+                <li><strong>Huevo de pascua:</strong> si escribes «king» con el teclado en cualquier página (fuera de los campos de texto), aparece a pantalla completa «Surprise, surprise… The King is back!» de Conor McGregor con los colores de la bandera de Irlanda y suena su audio (<code>audio/king-is-back.mp3</code>). Está en <code>js/easter-egg.js</code>: un listener de <code>keydown</code> guarda las 4 últimas letras, y la capa se crea con <code>createElement</code> y se cierra al acabar el audio, con un clic o con Escape.</li>
+                <li><strong>Código compartido:</strong> lo que usan varias páginas (<code>pedirApi</code>, mensajes de error, crear elementos y <code>columnasPara</code>, que reparte las rejillas de Arenas y Peleas) está en <code>js/api.js</code>, que se carga con <code>defer</code> antes de <code>main.js</code>, <code>leyendas.js</code>, <code>arenas.js</code> o <code>peleas.js</code>. El huevo de pascua va aparte, en <code>js/easter-egg.js</code>, y se carga en las cinco páginas. Los scripts con <code>defer</code> se ejecutan en el orden del HTML.</li>
+                <li><strong>Paginación sin peticiones:</strong> una categoría devuelve hasta 238 luchadores de golpe. Los guardo en un array y muestro 12 por página; pasar de página no gasta peticiones. El ranking de una categoría (campeón y hasta 15 clasificados) no se parte: sale entero en una sola página. Si son 16, la rejilla pasa a 4 columnas para que queden 4 filas completas.</li>
+                <li><strong>Vista de detalle:</strong> el botón de cada tarjeta abre un <code>&lt;dialog&gt;</code> con todos los datos y el récord, que se pide en ese momento.</li>
+                <li><strong>Datos legibles:</strong> paso las medidas a centímetros y kilos y traduzco las categorías y la guardia al castellano. Muchos campos llegan a <code>null</code> (la fecha de nacimiento falta en 2 de cada 3 luchadores, incluidos todos los del ranking), así que cada tarjeta muestra solo los datos que la API tiene de ese luchador, sin filas vacías.</li>
+                <li><strong>Accesibilidad:</strong> HTML semántico (<code>header</code>, <code>nav</code>, <code>main</code>, <code>section</code>, <code>article</code>, <code>footer</code>, <code>dl</code>), <code>label</code> en cada control, <code>alt</code> con el nombre en cada foto, <code>aria-live</code> en los mensajes de estado, foco visible y un rojo más claro para los textos, porque el rojo de marca no tiene contraste suficiente sobre negro.</li>
+                <li><strong>Animación:</strong> las tarjetas aparecen con un <code>@keyframes</code> de opacidad y desplazamiento, escalonado con <code>animation-delay</code>. Se desactiva si el usuario tiene «reducir movimiento» activado en su sistema.</li>
+                <li><strong>Librerías:</strong> solo uso Google Fonts (Oswald, la fuente libre más parecida a la de la UFC, en toda la web). El CSS y el JavaScript son propios, sin librerías.</li>
+                <li><strong>Tarjetas del buscador con el mismo estilo que el resto:</strong> eran las más antiguas de la web y se habían quedado distintas: un borde rojo grueso alrededor, la foto dentro de un recuadro con margen y un botón rojo macizo en cada una (con 12 tarjetas, 12 bloques rojos compitiendo con las fotos). Ahora siguen el estilo de Arenas y Peleas: borde fino gris con una franja de color arriba (roja, o dorada si es el campeón, que además lleva un fondo con un toque dorado), la foto arriba y pegada a los bordes, y un botón de contorno que se rellena al pasar el ratón o al llegar con el teclado (<code>:focus-visible</code>). El color sale de una variable (<code>--tono</code>), así que el campeón solo cambia esa variable. Los datos que enseñan son los mismos.</li>
+                <li><strong>Banderas en los cromos:</strong> como en los rótulos de la UFC, cada nombre lleva a la derecha la bandera pequeña de su país. Los países están en un objeto <code>BANDERAS</code> (id del luchador → código de país) en <code>js/leyendas.js</code>, y las banderas son SVG de flagcdn.com (dominio público) guardados en <code>img/banderas/</code>, para que se vean sin conexión. No uso emojis de banderas porque Windows no los dibuja (salen dos letras). El nombre y la bandera van en una fila flex: si el nombre es largo se recorta el texto con «…», pero la bandera siempre se ve. La imagen tiene como <code>alt</code> el nombre del país, así que el lector de pantalla dice «Conor McGregor, Irlanda». La de España la dejé solo con las franjas, porque la versión con escudo pesaba 153 KB para verse a 21 píxeles.</li>
+                <li><strong>Fotos del Hall of Fame:</strong> cada cromo usa primero una foto propia de <code>img/hall-of-fame/</code>. Si no existe, usa la de la API y, si tampoco, una silueta. <em>(Pendiente: citar aquí de dónde sale cada foto.)</em></li>
+            </ul>
+        </section>
+
+        <!-- ===================== 5. Problemas ===================== -->
+        <section aria-labelledby="problemas">
+            <h2 id="problemas">5. Problemas que encontré y cómo los resolví</h2>
+
+            <h3>La página decía «Error al conectar con la API» aunque tenía internet</h3>
+            <p>En el código seguía el texto de ejemplo de la clave. Con una clave no válida la API responde <code>403</code>, pero esa respuesta de error <strong>no lleva la cabecera CORS</strong>, así que el navegador la bloquea y <code>fetch</code> lanza un <code>TypeError</code> como si no hubiera conexión. Al poner la clave real se arregló. Ahora el mensaje de error recuerda revisar la conexión.</p>
+
+            <h3>Errores que llegan con código 200</h3>
+            <p>Al probar <code>/fights</code> la API respondió 200 OK, pero con <code>"errors": {"plan": "Free plans do not have access to this date..."}</code>. Por eso no basta con <code>respuesta.ok</code>: en <code>pedirApi()</code> compruebo también el campo <code>errors</code> y lanzo un error con su texto.</p>
+
+            <h3>Quité la sección de combates</h3>
+            <p>Con el plan gratuito, <code>/fights</code> solo deja consultar desde ayer hasta mañana, y en esos días no había combates. La sección iba a estar siempre vacía, así que preferí centrarme en los luchadores.</p>
+
+            <h3>Fotos rotas</h3>
+            <p>La API da una URL en <code>photo</code> para todos los luchadores, pero muchas no existen (dan 404). Escucho el evento <code>error</code> de cada <code>&lt;img&gt;</code> y, si falla, pongo una silueta gris dibujada en SVG dentro del propio JavaScript. Aun así, el navegador anota esos 404 en la consola: es el servidor de imágenes el que falla y no se puede saber si una foto existe sin pedirla.</p>
+
+            <h3>Campos distintos a los que esperaba</h3>
+            <p>Al principio usaba <code>image</code> y <code>nationality</code>, que no existen, y <code>team</code>, que es un objeto (salía «[object Object]»). Mirando el JSON real vi que son <code>photo</code> y <code>team.name</code>.</p>
+
+            <h3>Edad incorrecta y medidas en el sistema imperial</h3>
+            <p>El campo <code>age</code> se quedó congelado en la última actualización de la API (un luchador nacido en 1985 salía con 36 años), así que calculo la edad a partir de <code>birth_date</code>. La altura llega como texto en pies y pulgadas (<code>"6' 4'"</code>): la separo con una expresión regular y la paso a centímetros.</p>
+
+            <h3>Ordenar por ranking sin que la API tenga ranking</h3>
+            <p>Quería que la página 1 empezara por el campeón, pero <code>/fighters</code> no da ningún puesto ni récord. Pedir el récord de los 238 pesos pesados uno a uno superaría el límite diario. Por eso guardé el ranking oficial de la UFC en un objeto (<code>RANKING_UFC</code>) y, al llegar la lista, la ordeno con <code>sort()</code> según el puesto de cada luchador. El inconveniente es que hay que actualizarlo a mano cuando cambie el ranking.</p>
+            <p>Para cruzar los nombres de las dos fuentes los «normalizo»: quito las tildes, los signos y las mayúsculas y ordeno las palabras, porque la API y ufc.com no los escriben igual (<code>Jiří Procházka</code>, o <code>Zhang Weili</code> frente a <code>Weili Zhang</code>). Aun así, algunos clasificados no aparecen en su categoría porque la API los tiene sin categoría (<code>"category": null</code>, como Alexander Volkov) o en otra (Ilia Topuria sale como peso pluma). Buscándolos por nombre sí salen con su insignia.</p>
+
+            <h3>Tarjetas desplazadas en el móvil</h3>
+            <p>Al probar Peleas a 360-390 px, las tarjetas empezaban unos 40 px más a la derecha que los títulos, y en Arenas pasaba lo mismo. Las listas de tarjetas son <code>&lt;ol&gt;</code> (el orden importa), y el navegador les pone un margen interior por defecto que mi reset no quitaba porque solo incluía <code>ul</code>. Se lo quité solo a esas listas, porque diseno.html tiene una lista numerada que sí lo necesita. También añadí <code>h4</code> al reset: los nombres de las tarjetas tenían el margen por defecto y dejaban mucho hueco.</p>
+
+            <h3>Una división sin campeón</h3>
+            <p>El peso medio empezaba por el #2, Dricus Du Plessis. Comprobé la respuesta de <code>/fighters?category=Middleweight</code>: trae 310 luchadores, pero no al campeón, Sean Strickland. Buscándolo por nombre sí aparece (id 874), pero con <code>"category": null</code>, así que la API nunca lo devuelve en su división. Es un dato incompleto de la API, no un fallo del código.</p>
+            <p>La solución está en <code>completarCampeon()</code>: después de recibir una división, miro si su campeón (el primero de <code>RANKING_UFC</code>) está en la lista. Si falta, hago una sola petición a <code>/fighters?search=</code> con su nombre, me quedo con el que coincida exactamente, le pongo la categoría de la división y lo añado a la lista, así que sale el primero con su corona. Lo guardo en <code>localStorage</code> para no volver a gastar esa petición. Si la búsqueda falla o no lo encuentra, la división se pinta igual y el mensaje de estado avisa de que la API no incluye al campeón. Solo lo hago con el campeón, no con todos los clasificados que faltan (como Chimaev, el #1), para no gastar varias peticiones cada vez.</p>
+
+            <h3>Nombres con letras raras («BenoÃ®t»)</h3>
+            <p>La API devuelve algunos nombres codificados dos veces: la «î» en UTF-8 son dos bytes, y la API los guardó como dos letras sueltas, «Ã®». En <code>arreglarTexto()</code> vuelvo a convertir esas letras en bytes y los leo como UTF-8 con <code>TextDecoder</code>, y así sale «Benoît».</p>
+
+            <h3>Códigos HTML dentro de los nombres</h3>
+            <p>Otros nombres llegan con códigos HTML en lugar del carácter: <code>"Sean O&amp;#x27;Malley"</code>. <code>&amp;#x27;</code> es el código del apóstrofo en hexadecimal. Como uso <code>textContent</code> (que no interpreta HTML), se habría visto el código tal cual. En <code>arreglarTexto()</code> busco esos códigos con una expresión regular y los cambio por su carácter con <code>String.fromCodePoint</code>.</p>
+
+            <h3>Nombres que no coincidían por un guion</h3>
+            <p>La API escribe «Waldo Cortes-Acosta» y el ranking, «Waldo Cortes Acosta». Al quitar los signos, uno quedaba como «cortesacosta» y el otro como «cortes acosta». Ahora cambio el guion por un espacio antes de comparar.</p>
+
+            <h3>El límite de 10 peticiones por minuto</h3>
+            <p>Buscando los ids de los luchadores del Hall of Fame hice más de 10 búsquedas seguidas y la API respondió <code>"errors": {"rateLimit": "Too many requests..."}</code>, otra vez con código 200. Por eso los cromos no piden el récord al cargar la página (serían 88 peticiones a la vez: ficha y récord de 44 cromos): lo piden al darles la vuelta y lo guardan en <code>localStorage</code>. Si se pasa del límite, el cromo enseña el error y se puede reintentar girándolo otra vez.</p>
+
+            <h3>Luchadores que no se encuentran buscando</h3>
+            <p>«Loopy Godínez» está guardada en la API como «GodÃ­nez» (el mismo fallo de codificación que «Benoît»), así que buscando «godinez» no sale: la búsqueda se hace en el servidor y yo no puedo arreglarlo. Algo parecido pasa con los luchadores que la API tiene sin categoría o en otra distinta (Volkov, Topuria, Zhang Weili). Por eso los puse en el Hall of Fame, con una nota en el reverso que lo explica.</p>
+
+            <h3>Límite de 100 peticiones al día</h3>
+            <ul>
+                <li>No pido nada si la búsqueda tiene menos de 3 letras (la API no buscaría).</li>
+                <li>La paginación trabaja con los datos ya descargados.</li>
+                <li>El récord solo se pide al abrir una ficha, no para cada tarjeta.</li>
+                <li>El campeón que falta en una división se busca una sola vez y se guarda en <code>localStorage</code>.</li>
+            </ul>
+
+            <h3>Respuestas que llegan desordenadas</h3>
+            <p>Si se cambia de categoría muy rápido, una respuesta antigua puede llegar después de la nueva y pisarla. Numero cada petición y solo pinto la respuesta si es la última que se lanzó.</p>
+
+            <h3>La clave es visible</h3>
+            <p>En una web estática la clave está en <code>main.js</code> y cualquiera puede verla. Para esconderla haría falta un servidor intermedio que guardara la clave, y eso queda fuera de este proyecto. Con el plan gratuito el único riesgo es que alguien gaste las 100 peticiones del día.</p>
+        </section>
+
+        <!-- ===================== 6. Capturas ===================== -->
+        <section aria-labelledby="capturas">
+            <h2 id="capturas">6. Capturas</h2>
+            <p>Móvil (360 px), ordenador (1280 px) y pestaña Network con las peticiones con código 200: <em>(pendiente de añadir)</em>.</p>
+        </section>
+
+    </main>
+
+    <footer class="pie">
+        <p>Datos: <a href="https://api-sports.io/documentation/mma/v1" target="_blank" rel="noopener">API-Sports MMA</a>.</p>
+        <p>Proyecto de clase de Interfaces Web, sin ánimo de lucro y sin relación con la UFC · Raúl Oliva · <a href="index.html">Volver al buscador</a></p>
+        <nav class="pie-redes" aria-label="Perfiles del autor">
+            <ul>
+                <li><a href="https://www.linkedin.com/in/raul-oliva-garc%C3%ADa/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85zm4.94 12.24V6.17H2.54v7.22zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.01-.71-.52-1.25-1.34-1.25S2.4 3.22 2.4 3.93c0 .7.52 1.25 1.33 1.25zm4.91 8.21V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.19v.03h-.02l.02-.03V6.17h-2.4c.03.68 0 7.22 0 7.22z"/></svg>LinkedIn</a></li>
+                <li><a href="https://raulo9.github.io/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.2 2 2.2 11 0 13M8 1.5c-2.2 2-2.2 11 0 13"/></g></svg>Portfolio</a></li>
+                <li><a href="https://github.com/raulo9" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+            </ul>
+        </nav>
+    </footer>
+
+</body>
+
+</html>

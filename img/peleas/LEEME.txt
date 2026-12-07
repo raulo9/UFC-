@@ -1,0 +1,22 @@
+Imágenes de peleas.html
+=======================
+
+Todas las tarjetas usan una foto real de la pelea, sacada de ufc.com (páginas
+del Hall of Fame, de cada evento y de noticias; fotos de Zuffa LLC / Getty
+Images). Así todas las tarjetas se ven iguales. Se conectan con el campo
+"poster" de js/peleas.js; "encuadre" elige qué parte de la foto se ve.
+
+  #1  lawler-macdonald.jpg   Lawler vs. MacDonald II   directo de Lawler en pleno intercambio
+  #2  griffin-bonnar.jpg     Griffin vs. Bonnar        los dos con los brazos en alto al acabar
+  #3  henderson-shogun.jpg   Henderson vs. Shogun      choque de guantes antes del primer asalto
+  #4  khabib-mcgregor.jpg    Khabib vs. McGregor       inicio del primer asalto
+  #5  jones-gustafsson.jpg   Jones vs. Gustafsson I    patada alta de Jones
+  #6  zhang-jedrzejczyk.jpg  Zhang vs. Jędrzejczyk     las dos cambiando golpes
+  #7  adesanya-gastelum.jpg  Adesanya vs. Gastelum     golpe de Adesanya
+  #8  mcgregor-diaz.jpg      McGregor vs. Diaz II      izquierda de McGregor a Diaz
+  #9  edgar-maynard.jpg      Edgar vs. Maynard II      Edgar lanzando un golpe (recortada, 560 px)
+  #10 poirier-holloway.jpg   Poirier vs. Holloway II   el abrazo al terminar los cinco asaltos
+
+Las fotos están reducidas a 1400 px de ancho como máximo: nítidas en
+pantallas de alta densidad sin pesar demasiado. Si encuentras una versión
+mejor, guárdala con el mismo nombre y se cambia sola.

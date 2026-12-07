@@ -1,0 +1,49 @@
+Fotos propias de los cromos del Hall of Fame (leyendas.html).
+La ruta y el recorte de cada una están en js/leyendas.js (campos "foto" y "encuadre").
+El encuadre elige qué parte de la foto se ve en la ventana: "center top" = arriba, "center 100%" = abajo.
+Apunta de dónde sacas cada una para citarla en diseno.html.
+
+royce-gracie.jpg      Royce Gracie
+shamrock.jpg          Ken Shamrock
+randy.jpg             Randy Couture
+chuck.jpg             Chuck Liddell
+titoortiz.jpg         Tito Ortiz
+matt.jpg              Matt Hughes
+bj.jpg                BJ Penn
+grifin.jpg            Forrest Griffin
+silva.jpg             Anderson Silva
+gsp.jpg               Georges St-Pierre
+aldo.jpg              José Aldo
+edgar.jpg             Frankie Edgar
+cainvelazquez.jpg     Cain Velasquez
+dos-santos.jpg        Junior dos Santos
+dimitrius.jpg         Demetrious Johnson
+ronda.jpg             Ronda Rousey
+jonjones.jpg          Jon Jones
+bispin.jpg            Michael Bisping
+cejudo.jpg            Henry Cejudo
+ngannou.jpg           Francis Ngannou
+danielcormier.jpg     Daniel Cormier
+stipe.jpg             Stipe Miocic
+khabib.jpg            Khabib Nurmagomedov
+mcgregor.jpg          Conor McGregor
+natediaz.jpg          Nate Diaz
+masvidal.jpg          Jorge Masvidal
+amandanunes.jpg       Amanda Nunes
+poirier.jpg           Dustin Poirier
+islam.jpg             Islam Makhachev
+topuria.jpg           Ilia Topuria
+poatan.jpg            Alex Pereira
+volkanovski.jpg       Alexander Volkanovski
+holloway.jpg          Max Holloway
+charles.jpg           Charles Oliveira
+adesanya.jpg          Israel Adesanya
+khanzat.jpg           Khamzat Chimaev
+usman.jpg             Kamaru Usman
+merab.jpg             Merab Dvalishvili
+omalley.jpg           Sean O'Malley
+aspinal.jpg           Tom Aspinall
+volkov.jpg            Alexander Volkov
+weili.jpg             Zhang Weili
+valentina.jpg         Valentina Shevchenko
+kaila.jpg             Kayla Harrison

@@ -1,0 +1,25 @@
+Fotos de arenas.html
+====================
+
+En uso:
+  bernabeu.jpg           Santiago Bernabéu (destacado de arriba, vista aérea de noche)
+  mgm-grand.jpg          MGM Grand Garden Arena
+  mandalay-bay.jpg       Mandalay Bay Events Center (marca de agua de rukes.com)
+  t-mobile.jpg           T-Mobile Arena
+  etihad-arena.jpg       Etihad Arena (Abu Dabi)
+  sphere-noche-ufc.jpg   Sphere (Noche UFC)
+  casa-blanca.jpg        Jardín Sur de la Casa Blanca
+  mcnichols.jpg          McNichols Sports Arena (Denver)
+  hsbc-arena.jpg         HSBC Arena (Río de Janeiro)
+  madison-square.jpg     Madison Square Garden (Nueva York)
+  rogers-centre.jpg      Rogers Centre (Toronto)
+  marvel-stadium.jpg     Marvel Stadium (Melbourne)
+  3arena-dublin.jpg      The O2 / 3Arena (Dublín)
+  o2-londres.jpg         The O2 (Londres) — la que llamaste 02.jpg
+
+
+descartadas/ (no se usan):
+  wembley-no-es-marvel-stadium.jpg  era Wembley (Londres), no Marvel Stadium
+  o2-praga-no-es-dublin.jpg         era el O2 Arena de Praga, no el de Dublín
+  bernabeu-fachada.jpg              la primera foto del Bernabéu (la fachada)
+  sphere-f1.jpg                     la otra foto de la Sphere (Fórmula 1)

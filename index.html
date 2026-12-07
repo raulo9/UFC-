@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- Sin esta línea el móvil "finge" ser una pantalla de ordenador y las @media no funcionan -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Buscador de luchadores de MMA con datos de la API de API-Sports.">
+    <title>MMA Fighters · Buscador de luchadores</title>
+
+    <!-- Fuente de Google: Oswald en toda la web (la más parecida a la de la UFC). Es lo único externo: el JS es propio -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Hoja de estilos propia -->
+    <link rel="stylesheet" href="css/estilos.css">
+
+    <!-- defer: el script se descarga en paralelo pero se ejecuta cuando el HTML ya está leído,
+         así getElementById encuentra los elementos aunque el <script> esté en el <head>.
+         Los scripts con defer se ejecutan en orden: primero api.js (lo común) y luego main.js -->
+    <script src="js/api.js" defer></script>
+    <script src="js/main.js" defer></script>
+    <!-- Huevo de pascua: escribe "king" con el teclado -->
+    <script src="js/easter-egg.js" defer></script>
+</head>
+
+<body>
+
+    <!-- Cabecera fija con el logo y la navegación principal -->
+    <header class="cabecera">
+        <nav class="navegacion" aria-label="Navegación principal">
+            <a class="logo" href="index.html"><img src="img/logo-ufc.png" alt="UFC · Inicio" width="646" height="230"></a>
+            <ul class="enlaces">
+                <li><a href="index.html" aria-current="page">Luchadores</a></li>
+                <li><a href="leyendas.html">Hall of Fame</a></li>
+                <li><a href="arenas.html">Arenas</a></li>
+                <li><a href="peleas.html">Peleas</a></li>
+                <li><a href="diseno.html">Diseño</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- Presentación: explica en una frase qué hace la página -->
+        <section class="presentacion" aria-labelledby="titulo-principal">
+            <p class="etiqueta">Datos en directo de API-Sports</p>
+            <h1 id="titulo-principal">Buscador de luchadores de MMA</h1>
+            <p class="subtitulo">Busca por nombre o elige una división de la UFC para ver su ranking y la ficha de cada luchador.</p>
+        </section>
+
+        <!-- Sección principal: controles de búsqueda + resultados -->
+        <section id="luchadores" class="luchadores" aria-labelledby="titulo-luchadores">
+
+            <h2 id="titulo-luchadores" class="seccion-titulo">Luchadores</h2>
+
+            <!-- Controles: buscador arriba y, debajo, las divisiones oficiales de la UFC -->
+            <div class="controles">
+
+                <!-- Es un <form> para que también se pueda buscar pulsando Enter -->
+                <form id="form-busqueda" class="busqueda" role="search">
+                    <label for="buscador">Buscar luchador por nombre</label>
+                    <div class="busqueda-fila">
+                        <!-- minlength=3: la API no busca con menos de 3 letras.
+                             list="sugerencias": el navegador propone nombres mientras se escribe -->
+                        <input type="search" id="buscador" name="buscador" list="sugerencias"
+                               placeholder="Ej.: Pantoja, Gane, Topuria…" minlength="3" required autocomplete="off">
+                        <button type="submit">Buscar</button>
+                    </div>
+                    <!-- Sugerencias: nombres de luchadores que ya han llegado de la API (los rellena main.js) -->
+                    <datalist id="sugerencias"></datalist>
+
+                    <!-- Búsquedas recientes (localStorage). Oculto hasta que haya alguna -->
+                    <div id="recientes" class="recientes" hidden>
+                        <span class="recientes-titulo">Recientes:</span>
+                        <div id="lista-recientes" class="lista-recientes"></div>
+                        <button type="button" id="borrar-recientes" class="borrar-recientes">Borrar</button>
+                    </div>
+                </form>
+
+                <!-- Divisiones: solo las 11 oficiales de la UFC (8 masculinas y 3 femeninas).
+                     Los botones los crea main.js a partir de la API (endpoint /categories) -->
+                <div class="divisiones">
+                    <p class="divisiones-titulo" id="titulo-divisiones">O elige una división</p>
+                    <div class="grupo-divisiones">
+                        <span class="grupo-nombre">Masculino</span>
+                        <div id="divisiones-masculinas" class="botones-divisiones" role="group" aria-label="Divisiones masculinas"></div>
+                    </div>
+                    <div class="grupo-divisiones">
+                        <span class="grupo-nombre">Femenino</span>
+                        <div id="divisiones-femeninas" class="botones-divisiones" role="group" aria-label="Divisiones femeninas"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Mensaje de estado: "Cargando…", errores o el número de resultados.
+                 aria-live hace que los lectores de pantalla lo lean cuando cambia -->
+            <p id="estado" class="estado" aria-live="polite">Cargando luchadores…</p>
+
+            <!-- Aquí main.js crea una tarjeta <article> por luchador -->
+            <div id="resultados" class="rejilla"></div>
+
+            <!-- Alterna entre ver solo el ranking UFC o todos los luchadores de la categoría.
+                 No pide nada a la API: filtra la lista que ya llegó -->
+            <button type="button" id="ver-todos" class="boton-secundario" hidden>Ver todos</button>
+
+            <!-- Paginación: oculta hasta que haya más de una página -->
+            <nav id="paginacion" class="paginacion" aria-label="Páginas de resultados" hidden>
+                <button type="button" id="pagina-anterior">← Anterior</button>
+                <span id="texto-pagina"></span>
+                <button type="button" id="pagina-siguiente">Siguiente →</button>
+            </nav>
+
+        </section>
+
+        <!-- Vista de detalle. <dialog> con showModal() ya bloquea el fondo, se cierra
+             con Escape y devuelve el foco al botón que lo abrió (accesible sin trabajo extra).
+             El padding va en el div interior para que un clic en el fondo oscuro sea
+             un clic en el propio <dialog> y así poder cerrarlo -->
+        <dialog id="detalle" class="detalle" aria-labelledby="detalle-titulo">
+            <div class="detalle-caja">
+                <button type="button" id="detalle-cerrar" class="detalle-cerrar" aria-label="Cerrar ficha">×</button>
+                <div id="detalle-contenido"></div>
+            </div>
+        </dialog>
+
+    </main>
+
+    <!-- Pie con la fuente de los datos y el enlace al documento de diseño -->
+    <footer class="pie">
+        <p>Datos de luchadores: <a href="https://api-sports.io/documentation/mma/v1" target="_blank" rel="noopener">API-Sports MMA</a>.</p>
+        <p>Proyecto de clase de Interfaces Web, sin ánimo de lucro y sin relación con la UFC · Raúl Oliva · <a href="diseno.html">Documento de diseño</a></p>
+        <nav class="pie-redes" aria-label="Perfiles del autor">
+            <ul>
+                <li><a href="https://www.linkedin.com/in/raul-oliva-garc%C3%ADa/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85zm4.94 12.24V6.17H2.54v7.22zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.01-.71-.52-1.25-1.34-1.25S2.4 3.22 2.4 3.93c0 .7.52 1.25 1.33 1.25zm4.91 8.21V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.19v.03h-.02l.02-.03V6.17h-2.4c.03.68 0 7.22 0 7.22z"/></svg>LinkedIn</a></li>
+                <li><a href="https://raulo9.github.io/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.2 2 2.2 11 0 13M8 1.5c-2.2 2-2.2 11 0 13"/></g></svg>Portfolio</a></li>
+                <li><a href="https://github.com/raulo9" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+            </ul>
+        </nav>
+    </footer>
+
+</body>
+
+</html>

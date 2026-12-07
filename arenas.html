@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Las arenas más míticas de la historia de la UFC y el Santiago Bernabéu como posible primera sede de la UFC en España.">
+    <title>Arenas míticas · MMA Fighters</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/estilos.css">
+
+    <!-- api.js trae crearTexto (código común); arenas.js pinta las arenas -->
+    <script src="js/api.js" defer></script>
+    <script src="js/arenas.js" defer></script>
+    <!-- Huevo de pascua: escribe "king" con el teclado -->
+    <script src="js/easter-egg.js" defer></script>
+</head>
+
+<body>
+
+    <header class="cabecera">
+        <nav class="navegacion" aria-label="Navegación principal">
+            <a class="logo" href="index.html"><img src="img/logo-ufc.png" alt="UFC · Inicio" width="646" height="230"></a>
+            <ul class="enlaces">
+                <li><a href="index.html">Luchadores</a></li>
+                <li><a href="leyendas.html">Hall of Fame</a></li>
+                <li><a href="arenas.html" aria-current="page">Arenas</a></li>
+                <li><a href="peleas.html">Peleas</a></li>
+                <li><a href="diseno.html">Diseño</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="presentacion" aria-labelledby="titulo-principal">
+            <p class="etiqueta">Templos del octágono</p>
+            <h1 id="titulo-principal">Arenas míticas</h1>
+            <p class="subtitulo">Los recintos donde la UFC escribió su historia: del primer evento en Denver al jardín de la Casa Blanca.</p>
+        </section>
+
+        <section class="coleccion" aria-labelledby="titulo-arenas">
+            <h2 id="titulo-arenas" class="seccion-titulo">Las arenas de la historia</h2>
+            <p class="coleccion-intro">Primero las cinco icónicas, las que cambiaron la historia de la UFC, con su historia completa. Después, el resto de arenas con historia. Todas van en orden cronológico.</p>
+
+            <!-- Filtro: cada botón vuelve a pintar la lista con las arenas de ese tipo -->
+            <div class="filtro-arenas" role="group" aria-label="Filtrar arenas por tipo">
+                <button type="button" class="boton-filtro activo" data-tipo="todas" aria-pressed="true">Todas</button>
+                <button type="button" class="boton-filtro" data-tipo="pabellon" aria-pressed="false">Pabellones</button>
+                <button type="button" class="boton-filtro" data-tipo="estadio" aria-pressed="false">Estadios</button>
+                <button type="button" class="boton-filtro" data-tipo="unica" aria-pressed="false">Únicas</button>
+            </div>
+            <p id="contador-arenas" class="contador-arenas" aria-live="polite"></p>
+
+            <!-- Dos bloques separados para que la rejilla no se descuadre: las
+                 icónicas (tarjetas grandes, una debajo de otra) y el resto (rejilla
+                 de tarjetas iguales). Los rellena arenas.js con createElement -->
+            <div id="bloque-iconicas" class="bloque-arenas">
+                <h3 class="subseccion-titulo">★ Las icónicas</h3>
+                <ol id="lista-iconicas" class="lista-iconicas"></ol>
+            </div>
+
+            <div id="bloque-otras" class="bloque-arenas">
+                <h3 class="subseccion-titulo">Más arenas con historia</h3>
+                <ol id="lista-arenas" class="lista-arenas"></ol>
+            </div>
+        </section>
+
+        <!-- Al final, más discreto: el Bernabéu. Nunca ha acogido a la UFC, así
+             que es solo una posibilidad. Contenido fijo (no viene de ninguna API) -->
+        <section class="bernabeu" aria-labelledby="titulo-bernabeu">
+            <img class="bernabeu-foto" src="img/arenas/bernabeu.jpg" alt="Vista aérea nocturna del nuevo Santiago Bernabéu con su cubierta metálica entre los edificios de Madrid" width="1000" height="563" loading="lazy">
+            <div class="bernabeu-texto">
+                <p class="bernabeu-etiqueta">¿Y en España?</p>
+                <h2 id="titulo-bernabeu">Santiago Bernabéu, una posibilidad</h2>
+                <p>La UFC nunca ha celebrado un evento en España. Dana White dijo en 2024 que le gustaba el Bernabéu como sede, y en 2025 Ilia Topuria aseguró que una velada allí era «inevitable». <strong>A diciembre de 2026 no hay fecha ni anuncio oficial.</strong></p>
+
+                <!-- Comparación de público: las barras usan una variable CSS (--ancho) -->
+                <div class="bernabeu-cifras" aria-label="Comparación de aforo">
+                    <div class="cifra-fila">
+                        <p class="cifra-nombre">Aforo del Bernabéu: <strong>más de 80.000</strong></p>
+                        <div class="barra"><span class="barra-relleno oro" style="--ancho: 100%"></span></div>
+                    </div>
+                    <div class="cifra-fila">
+                        <p class="cifra-nombre">Récord de público de la UFC (UFC 243): <strong>57.127</strong></p>
+                        <div class="barra"><span class="barra-relleno" style="--ancho: 70%"></span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="pie">
+        <p>Datos de público y eventos: <a href="https://www.ufc.com/news/numbers-biggest-and-best" target="_blank" rel="noopener">ufc.com</a>, <a href="https://www.guinnessworldrecords.com/world-records/407011-highest-attendance-at-a-ufc-event" target="_blank" rel="noopener">Guinness World Records</a> y prensa deportiva (diciembre de 2026).</p>
+        <p>Proyecto de clase de Interfaces Web, sin ánimo de lucro y sin relación con la UFC · Raúl Oliva · <a href="diseno.html">Documento de diseño</a></p>
+        <nav class="pie-redes" aria-label="Perfiles del autor">
+            <ul>
+                <li><a href="https://www.linkedin.com/in/raul-oliva-garc%C3%ADa/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85zm4.94 12.24V6.17H2.54v7.22zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.01-.71-.52-1.25-1.34-1.25S2.4 3.22 2.4 3.93c0 .7.52 1.25 1.33 1.25zm4.91 8.21V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.19v.03h-.02l.02-.03V6.17h-2.4c.03.68 0 7.22 0 7.22z"/></svg>LinkedIn</a></li>
+                <li><a href="https://raulo9.github.io/" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.2 2 2.2 11 0 13M8 1.5c-2.2 2-2.2 11 0 13"/></g></svg>Portfolio</a></li>
+                <li><a href="https://github.com/raulo9" target="_blank" rel="noopener"><svg class="pie-icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+            </ul>
+        </nav>
+    </footer>
+
+</body>
+
+</html>
