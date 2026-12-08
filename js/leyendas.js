@@ -250,7 +250,7 @@ const COLECCION = [
   },
   {
     id: 2436, nombre: "Alex Pereira", apodo: "Poatan", grupo: "actual", peso: "semipesado",
-    foto: "img/hall-of-fame/poatan.jpg", encuadre: "center 55%", era: "#4 del peso semipesado",
+    foto: "img/hall-of-fame/poatan.jpg", encuadre: "center", era: "#4 del peso semipesado",
     logro: "Campeón de peso medio y de semipesado.",
     logros: ["Campeón de peso medio (2022) y de semipesado (2023).", "Antes fue campeón de kickboxing en Glory."]
   },
