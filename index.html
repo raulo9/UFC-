@@ -50,12 +50,62 @@
 
     <main>
 
-        <!-- Presentación: explica en una frase qué hace la página -->
-        <section class="presentacion" aria-labelledby="titulo-principal">
-            <p class="etiqueta">Datos en directo de API-Sports</p>
-            <h1 id="titulo-principal">Buscador de luchadores de MMA</h1>
-            <p class="subtitulo">Busca por nombre o elige una división de la UFC para ver su ranking y la ficha de cada luchador.</p>
+        <!-- Portada: lo primero que se ve. Título grande, dos botones (ir al
+             buscador o al Hall of Fame) y unas cifras de lo que hay en la web.
+             Es HTML fijo: no hace ninguna petición a la API -->
+        <section class="portada" aria-labelledby="titulo-principal">
+            <p class="etiqueta">Cartelera UFC · Datos en directo de API-Sports</p>
+            <h1 id="titulo-principal">Luchadores, leyendas y noches <span class="portada-rojo">históricas</span></h1>
+            <p class="portada-texto">Busca cualquier luchador de la UFC con su ficha y su récord, colecciona los cromos del Hall of Fame y revive las mejores peleas y las arenas donde se escribió la historia.</p>
+            <div class="portada-botones">
+                <a class="portada-boton" href="#luchadores">Buscar luchador</a>
+                <a class="portada-boton-borde" href="leyendas.html">Ver el Hall of Fame</a>
+            </div>
+            <!-- Cifras: una lista de definiciones (número = dd, qué es = dt) -->
+            <dl class="portada-cifras">
+                <div><dt>Divisiones</dt><dd>11</dd></div>
+                <div><dt>Cromos</dt><dd>44</dd></div>
+                <div><dt>Peleas míticas</dt><dd>10</dd></div>
+                <div><dt>Arenas</dt><dd>13</dd></div>
+            </dl>
         </section>
+
+        <!-- Accesos a las otras secciones: tarjetas con foto que son enlaces.
+             Así lo más vistoso de la web se ve desde la portada -->
+        <nav class="explora" aria-label="Secciones de la web">
+            <ul class="explora-lista">
+                <li>
+                    <a class="explora-tarjeta" href="leyendas.html">
+                        <img class="explora-foto-hof" src="img/hall-of-fame/mcgregor.jpg" alt="" width="900" height="900">
+                        <span class="explora-texto">
+                            <span class="explora-etiqueta">Colección</span>
+                            <span class="explora-titulo">Hall of Fame</span>
+                            <span class="explora-desc">44 cromos de leyendas y estrellas. Dales la vuelta para ver su récord.</span>
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a class="explora-tarjeta" href="peleas.html">
+                        <img class="explora-foto-peleas" src="img/peleas/lawler-macdonald.jpg" alt="" width="1600" height="900">
+                        <span class="explora-texto">
+                            <span class="explora-etiqueta">Top 10</span>
+                            <span class="explora-titulo">Las mejores peleas</span>
+                            <span class="explora-desc">Guerras a cinco asaltos y remontadas que cambiaron la UFC.</span>
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a class="explora-tarjeta" href="arenas.html">
+                        <img src="img/arenas/sphere-noche-ufc.jpg" alt="" width="736" height="739">
+                        <span class="explora-texto">
+                            <span class="explora-etiqueta">Templos del octágono</span>
+                            <span class="explora-titulo">Arenas míticas</span>
+                            <span class="explora-desc">De Denver en 1993 a la Sphere y la Casa Blanca.</span>
+                        </span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
 
         <!-- Sección principal: controles de búsqueda + resultados -->
         <section id="luchadores" class="luchadores" aria-labelledby="titulo-luchadores">

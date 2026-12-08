@@ -310,6 +310,270 @@ a {
   color: var(--gris-texto);
 }
 
+/* ---------- Portada del index ----------
+   Bloque de entrada: título grande en mayúsculas con una palabra en rojo,
+   dos botones y una fila de cifras. Mobile first: en móvil todo centrado
+   y apilado; desde 800 px el título crece y las cifras van en una fila */
+.portada {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 1.5rem;
+  text-align: center;
+  animation: aparecer 0.6s ease-out both;
+}
+
+.portada h1 {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(2.1rem, 7vw, 4.2rem); /* crece con la pantalla, con tope */
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  margin: 0.6rem auto 0.9rem;
+  max-width: 16ch; /* corta en dos o tres líneas equilibradas */
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+
+.portada-rojo {
+  color: var(--rojo-texto);
+}
+
+.portada-texto {
+  color: #cfcfcf;
+  max-width: 60ch;
+  margin: 0 auto;
+  font-size: 1.05rem;
+}
+
+.portada-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* Los dos botones son enlaces: el principal relleno en rojo y el otro con
+   borde. Mínimo 44 px de alto para tocarlos bien con el dedo */
+.portada-boton,
+.portada-boton-borde {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0 1.4rem;
+  border-radius: 6px;
+  font-family: var(--fuente-titulos);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.portada-boton {
+  background: var(--rojo);
+  color: #fff;
+  border: 1px solid var(--rojo);
+}
+
+.portada-boton:hover,
+.portada-boton:focus-visible {
+  background: #b00808;
+  transform: translateY(-2px);
+}
+
+.portada-boton-borde {
+  border: 1px solid #5a5a5a;
+  color: var(--blanco);
+}
+
+.portada-boton-borde:hover,
+.portada-boton-borde:focus-visible {
+  border-color: var(--blanco);
+  transform: translateY(-2px);
+}
+
+/* Cifras: 2 x 2 en móvil y 4 en fila desde 600 px. El número (dd) va
+   grande arriba y la etiqueta (dt) pequeña debajo: con flex y "order" lo
+   cambio de orden sin tocar el HTML, que sigue siendo dt + dd */
+.portada-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  max-width: 720px;
+  margin: 2rem auto 0;
+}
+
+.portada-cifras div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem 0.5rem;
+  border-top: 2px solid var(--rojo);
+  background: rgba(22, 22, 22, 0.75);
+  border-radius: 0 0 8px 8px;
+}
+
+.portada-cifras dt {
+  order: 2;
+  color: var(--gris-texto);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.portada-cifras dd {
+  order: 1;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+/* Accesos a las otras páginas: tarjetas con foto que son enlaces. En móvil
+   van apiladas y bajitas (foto a un lado, texto al otro) para no empujar
+   demasiado el buscador; desde 800 px son tres columnas con la foto arriba */
+.explora {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.explora-lista {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.explora-tarjeta {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #2c2c2c;
+  border-top: 3px solid var(--rojo);
+  border-radius: 10px;
+  background: #161616;
+  text-decoration: none;
+  color: var(--blanco);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.explora-tarjeta:hover,
+.explora-tarjeta:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--rojo);
+}
+
+.explora-tarjeta img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.explora-tarjeta:hover img {
+  transform: scale(1.05);
+}
+
+/* Encuadres: que se vea la cara y no el techo del pabellón */
+.explora-foto-hof { object-position: center 20%; }
+.explora-foto-peleas { object-position: 40% center; }
+
+.explora-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.explora-etiqueta {
+  color: var(--rojo-texto);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.explora-titulo {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+.explora-desc {
+  color: var(--gris-texto);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Flecha que invita a entrar; se mueve un poco al pasar el ratón */
+.explora-titulo::after {
+  content: "→";
+  margin-left: 0.4rem;
+  color: var(--rojo-texto);
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.explora-tarjeta:hover .explora-titulo::after {
+  transform: translateX(4px);
+}
+
+@media (min-width: 600px) {
+  .portada-cifras {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 800px) {
+  .portada {
+    padding-top: 3.5rem;
+  }
+
+  .explora-lista {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .explora-tarjeta {
+    grid-template-columns: 1fr;
+    grid-template-rows: 11rem auto;
+  }
+
+  .explora-texto {
+    padding: 1rem 1.1rem 1.2rem;
+  }
+}
+
+/* Al pulsar "Buscar luchador" la página baja suave hasta el buscador
+   (solo si el sistema no pide reducir movimiento). scroll-margin evita
+   que la barra fija tape el título de la sección */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+#luchadores {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portada,
+  .portada-boton,
+  .portada-boton-borde,
+  .explora-tarjeta,
+  .explora-tarjeta img,
+  .explora-titulo::after {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* ---------- Sección de luchadores ---------- */
 .luchadores {
   padding: 1rem;
