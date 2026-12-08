@@ -72,7 +72,7 @@ const COLECCION = [
   },
   {
     id: 920, nombre: "Ken Shamrock", apodo: "The World's Most Dangerous Man", grupo: "leyenda", peso: "pesado",
-    foto: "img/hall-of-fame/shamrock.jpg", encuadre: "center top", era: "1993 – 2006",
+    foto: "img/hall-of-fame/shamrock.jpg", encuadre: "center", era: "1993 – 2006",
     logro: "Primer campeón del Superfight de la UFC (1995).",
     logros: ["Sus combates contra Royce Gracie hicieron famosa la UFC.", "Entró en el Salón de la Fama de la UFC en 2003."]
   },
@@ -90,7 +90,7 @@ const COLECCION = [
   },
   {
     id: 1020, nombre: "Tito Ortiz", apodo: "The Huntington Beach Bad Boy", grupo: "leyenda", peso: "semipesado",
-    foto: "img/hall-of-fame/titoortiz.jpg", encuadre: "center top", era: "1997 – 2012",
+    foto: "img/hall-of-fame/titoortiz.jpg", encuadre: "center", era: "1997 – 2012",
     logro: "Campeón de peso semipesado (2000 – 2002).",
     logros: ["5 defensas del título.", "Entró en el Salón de la Fama de la UFC en 2012."]
   },
@@ -312,7 +312,7 @@ const COLECCION = [
   },
   {
     id: 268, nombre: "Alexander Volkov", apodo: "Drago", grupo: "actual", peso: "pesado",
-    foto: "img/hall-of-fame/volkov.jpg", encuadre: "center top", era: "#2 del peso pesado",
+    foto: "img/hall-of-fame/volkov.jpg", encuadre: "center", era: "#2 del peso pesado",
     logro: "Uno de los pesos pesados más altos de la UFC (2,01 m).",
     logros: ["Fue campeón de peso pesado de Bellator."],
     nota: "En la API no tiene categoría (category: null): no sale en ningún filtro."

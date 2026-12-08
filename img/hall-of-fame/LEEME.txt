@@ -4,10 +4,10 @@ El encuadre elige qué parte de la foto se ve en la ventana: "center top" = arri
 Apunta de dónde sacas cada una para citarla en diseno.html.
 
 royce-gracie.jpg      Royce Gracie
-shamrock.jpg          Ken Shamrock
+shamrock.jpg          Ken Shamrock (contra Tito Ortiz en UFC 40 · ufc.com / Getty Images 115617403)
 randy.jpg             Randy Couture
 chuck.jpg             Chuck Liddell
-titoortiz.jpg         Tito Ortiz
+titoortiz.jpg         Tito Ortiz (en el octágono · ufc.com / Getty Images 187896903)
 matt.jpg              Matt Hughes
 bj.jpg                BJ Penn
 grifin.jpg            Forrest Griffin
@@ -43,7 +43,7 @@ usman.jpg             Kamaru Usman
 merab.jpg             Merab Dvalishvili
 omalley.jpg           Sean O'Malley
 aspinal.jpg           Tom Aspinall
-volkov.jpg            Alexander Volkov
+volkov.jpg            Alexander Volkov (en el octágono, UFC 333 · ufc.com / Getty Images 2275380857)
 weili.jpg             Zhang Weili
 valentina.jpg         Valentina Shevchenko
 kaila.jpg             Kayla Harrison
