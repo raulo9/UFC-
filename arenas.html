@@ -17,6 +17,8 @@
     <!-- api.js trae crearTexto (código común); arenas.js pinta las arenas -->
     <script src="js/api.js" defer></script>
     <script src="js/arenas.js" defer></script>
+    <!-- Menú hamburguesa para móvil y tablet -->
+    <script src="js/menu.js" defer></script>
     <!-- Huevo de pascua: escribe "king" con el teclado -->
     <script src="js/easter-egg.js" defer></script>
 </head>
@@ -26,11 +28,14 @@
     <header class="cabecera">
         <nav class="navegacion" aria-label="Navegación principal">
             <a class="logo" href="index.html"><img src="img/logo-ufc.png" alt="UFC · Inicio" width="646" height="230"></a>
-            <ul class="enlaces">
+            <button class="boton-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menú">
+                <span class="hamburguesa" aria-hidden="true"></span>
+            </button>
+            <ul class="enlaces" id="menu-principal">
                 <li><a href="index.html">Luchadores</a></li>
                 <li><a href="leyendas.html">Hall of Fame</a></li>
-                <li><a href="arenas.html" aria-current="page">Arenas</a></li>
                 <li><a href="peleas.html">Peleas</a></li>
+                <li><a href="arenas.html" aria-current="page">Arenas</a></li>
                 <li><a href="diseno.html">Diseño</a></li>
             </ul>
         </nav>

@@ -2,7 +2,10 @@
    (leyendas.html), arenas (arenas.html), mejores peleas (peleas.html) y documento
    de diseño (diseno.html)
    Diseño "mobile first": las reglas base son para móvil (360 px) y las @media
-   del final añaden columnas cuando hay más espacio. */
+   del final añaden columnas cuando hay más espacio.
+   Partes de esta hoja (menú hamburguesa, tarjetas de arenas y peleas, cromos,
+   banderas y pie) están escritas con ayuda de una IA (Claude) y revisadas
+   y adaptadas por mí. */
 
 /* ---------- Variables de color y tipografía ---------- */
 :root {
@@ -146,6 +149,138 @@ a {
 .enlaces a:hover,
 .enlaces a:focus {
   color: var(--rojo-texto);
+}
+
+/* ---------- Menú hamburguesa (móvil y tablet, menos de 800 px) ----------
+   js/menu.js pone la clase "con-menu" en la navegación. Sin ella (si el JS
+   no carga) el botón no se ve y los enlaces siguen en la barra como antes */
+.boton-menu {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  .con-menu .boton-menu {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;   /* 44 px: tamaño mínimo cómodo para el dedo */
+    height: 2.75rem;
+    margin-right: -0.5rem; /* alinea las rayas con el margen de la página */
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--blanco); /* las rayas usan currentColor */
+  }
+
+  /* Tres rayas finas: la del medio es el span y las otras dos sus
+     ::before y ::after, colocadas 7 px por encima y por debajo */
+  .hamburguesa,
+  .hamburguesa::before,
+  .hamburguesa::after {
+    display: block;
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.25s, background-color 0.25s, top 0.25s;
+  }
+
+  .hamburguesa {
+    position: relative;
+  }
+
+  .hamburguesa::before,
+  .hamburguesa::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+
+  .hamburguesa::before { top: -7px; }
+  .hamburguesa::after  { top: 7px; }
+
+  .boton-menu:hover,
+  .boton-menu[aria-expanded="true"] {
+    color: var(--rojo-texto);
+  }
+
+  /* Abierto: la raya del medio desaparece y las otras dos se cruzan en una X */
+  .boton-menu[aria-expanded="true"] .hamburguesa {
+    background: transparent;
+  }
+
+  .boton-menu[aria-expanded="true"] .hamburguesa::before {
+    top: 0;
+    transform: rotate(45deg);
+    background: var(--rojo-texto);
+  }
+
+  .boton-menu[aria-expanded="true"] .hamburguesa::after {
+    top: 0;
+    transform: rotate(-45deg);
+    background: var(--rojo-texto);
+  }
+
+  /* El menú cuelga justo debajo de la barra, a todo lo ancho, con un enlace
+     por línea. Cerrado está oculto con visibility: así tampoco se puede
+     llegar a sus enlaces con el tabulador */
+  .con-menu .enlaces {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 3px; /* debajo del borde rojo de la cabecera */
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0.5rem 1rem 1rem;
+    background: var(--negro); /* opaco: que no se lea la página por detrás */
+    border-bottom: 3px solid var(--rojo);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+    font-size: 1.1rem;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-0.5rem);
+    transition: opacity 0.2s, transform 0.2s, visibility 0s 0.2s;
+  }
+
+  .con-menu .boton-menu[aria-expanded="true"] + .enlaces {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .con-menu .enlaces li + li {
+    border-top: 1px solid var(--gris-claro);
+  }
+
+  /* Cada enlace ocupa toda la fila: más fácil de tocar */
+  .con-menu .enlaces a {
+    display: block;
+    padding: 0.8rem 0.25rem;
+  }
+
+  /* En el menú desplegado la página actual se marca con una raya roja a la
+     izquierda en vez del subrayado */
+  .con-menu .enlaces a[aria-current="page"] {
+    border-bottom: 0;
+    border-left: 3px solid var(--rojo);
+    padding-left: 0.75rem;
+    color: var(--rojo-texto);
+  }
+}
+
+/* Sin animaciones si el sistema lo pide: el menú aparece y desaparece de golpe */
+@media (prefers-reduced-motion: reduce) {
+  .hamburguesa,
+  .hamburguesa::before,
+  .hamburguesa::after,
+  .con-menu .enlaces,
+  .con-menu .boton-menu[aria-expanded="true"] + .enlaces {
+    transition: none;
+  }
 }
 
 /* ---------- Presentación ---------- */
