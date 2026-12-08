@@ -173,6 +173,7 @@ const lista = document.getElementById("lista-arenas");
 const bloqueIconicas = document.getElementById("bloque-iconicas");
 const bloqueOtras = document.getElementById("bloque-otras");
 const contador = document.getElementById("contador-arenas");
+const bloqueBernabeu = document.getElementById("bloque-bernabeu");
 const botonesFiltro = document.querySelectorAll(".boton-filtro");
 
 /* pintarArenas(tipo)
@@ -216,6 +217,10 @@ function pintarArenas(tipo) {
 
   bloqueIconicas.hidden = iconicas.length === 0;
   bloqueOtras.hidden = otras.length === 0;
+
+  // El Bernabéu es un estadio: solo sale con «Todas» y con «Estadios».
+  // En «Pabellones» y «Únicas» no pinta nada
+  if (bloqueBernabeu) bloqueBernabeu.hidden = tipo !== "todas" && tipo !== "estadio";
 
   contador.textContent = (elegidas.length === 1 ? "1 arena" : elegidas.length + " arenas") +
     (iconicas.length ? " · " + iconicas.length + (iconicas.length === 1 ? " icónica" : " icónicas") : "");
