@@ -114,7 +114,7 @@ const COLECCION = [
   },
   {
     id: 69, nombre: "Anderson Silva", apodo: "The Spider", grupo: "leyenda", peso: "medio",
-    foto: "img/hall-of-fame/silva.jpg", encuadre: "center 10%", era: "2006 – 2020",
+    foto: "img/hall-of-fame/silva.jpg", encuadre: "center 30%", era: "2006 – 2020",
     logro: "Campeón de peso medio durante casi 7 años.",
     logros: ["16 victorias seguidas en la UFC.", "10 defensas del título de peso medio."]
   },
@@ -274,7 +274,7 @@ const COLECCION = [
   },
   {
     id: 70, nombre: "Israel Adesanya", apodo: "The Last Stylebender", grupo: "actual", peso: "medio",
-    foto: "img/hall-of-fame/adesanya.jpg", encuadre: "center top", era: "#9 del peso medio",
+    foto: "img/hall-of-fame/adesanya.jpg", encuadre: "center 30%", era: "#9 del peso medio",
     logro: "Dos veces campeón de peso medio.",
     logros: ["Llegó del kickboxing, igual que Alex Pereira, su gran rival."]
   },
