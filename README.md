@@ -2,7 +2,7 @@
 
 Web sobre la UFC hecha con **HTML, CSS y JavaScript puro**, sin librerías ni frameworks. Busca luchadores con datos en directo de una API, colecciona cromos del Hall of Fame y repasa las mejores peleas y las arenas más míticas de la historia.
 
-**🔗 Web en directo: [raulo9.github.io/UFC-](https://raulo9.github.io/UFC-/)**
+**🔗 Web en directo: [raulo9.github.io/web-ufc-cartelera](https://raulo9.github.io/web-ufc-cartelera/)**
 
 Proyecto de la asignatura de **Interfaces Web** (2.º DAW).
 
@@ -12,11 +12,11 @@ Proyecto de la asignatura de **Interfaces Web** (2.º DAW).
 
 | Página | Qué hay |
 |---|---|
-| **[Luchadores](https://raulo9.github.io/UFC-/)** (`index.html`) | Buscador por nombre y por división, con datos en directo de la API: ranking de cada división, ficha y récord de cada luchador, paginación y búsquedas recientes. |
-| **[Hall of Fame](https://raulo9.github.io/UFC-/leyendas.html)** (`leyendas.html`) | 44 cromos coleccionables de leyendas retiradas y estrellas en activo. Al girarlos piden el récord a la API y lo guardan en `localStorage`. |
-| **[Peleas](https://raulo9.github.io/UFC-/peleas.html)** (`peleas.html`) | Top 10 de las mejores peleas de la historia: podio con la historia completa y filtro por épocas. |
-| **[Arenas](https://raulo9.github.io/UFC-/arenas.html)** (`arenas.html`) | 13 recintos históricos de la UFC en orden cronológico, filtrables por tipo, y el Bernabéu como posible sede en España. |
-| **[Diseño](https://raulo9.github.io/UFC-/diseno.html)** (`diseno.html`) | Documento de diseño: la API y sus endpoints, decisiones de la interfaz, accesibilidad y los problemas que encontré y cómo los resolví. |
+| **[Luchadores](https://raulo9.github.io/web-ufc-cartelera/)** (`index.html`) | Buscador por nombre y por división, con datos en directo de la API: ranking de cada división, ficha y récord de cada luchador, paginación y búsquedas recientes. |
+| **[Hall of Fame](https://raulo9.github.io/web-ufc-cartelera/leyendas.html)** (`leyendas.html`) | 44 cromos coleccionables de leyendas retiradas y estrellas en activo. Al girarlos piden el récord a la API y lo guardan en `localStorage`. |
+| **[Peleas](https://raulo9.github.io/web-ufc-cartelera/peleas.html)** (`peleas.html`) | Top 10 de las mejores peleas de la historia: podio con la historia completa y filtro por épocas. |
+| **[Arenas](https://raulo9.github.io/web-ufc-cartelera/arenas.html)** (`arenas.html`) | 13 recintos históricos de la UFC en orden cronológico, filtrables por tipo, y el Bernabéu como posible sede en España. |
+| **[Diseño](https://raulo9.github.io/web-ufc-cartelera/diseno.html)** (`diseno.html`) | Documento de diseño: la API y sus endpoints, decisiones de la interfaz, accesibilidad y los problemas que encontré y cómo los resolví. |
 
 ![Hall of Fame](capturas/hall-of-fame.jpg)
 
