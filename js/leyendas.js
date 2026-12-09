@@ -428,7 +428,7 @@ function crearDelantera(luchador, numero, peso) {
   // 2. Ventana de la foto
   const ventana = document.createElement("div");
   ventana.className = "ventana";
-  ventana.append(crearArte(luchador, ventana));
+  ventana.append(crearArte(luchador, ventana, numero));
 
   // 3. Nombre con la bandera de su país a la derecha (los nombres largos van
   //    más pequeños para que siempre quepan en una línea)
@@ -552,12 +552,14 @@ function crearBandera(codigo) {
   return bandera;
 }
 
-/* crearArte(luchador, ventana)
+/* crearArte(luchador, ventana, numero)
+   Los 8 primeros cromos (las dos primeras filas) se cargan enseguida: son
+   los que se ven al abrir la página. El resto, con lazy loading.
    Prueba varias fuentes en orden: mi foto, la de la API y la silueta. Cada
    vez que una falla (evento "error"), paso a la siguiente.
    Si acaba cargando la de la API (foto de carné con fondo blanco), marco la
    ventana con la clase "carne" para que el CSS la muestre entera. */
-function crearArte(luchador, ventana) {
+function crearArte(luchador, ventana, numero) {
   const fuentes = [
     luchador.foto,
     "https://media.api-sports.io/mma/fighters/" + luchador.id + ".png",
@@ -570,7 +572,7 @@ function crearArte(luchador, ventana) {
   foto.alt = luchador.nombre;
   foto.width = 260;
   foto.height = 230;
-  foto.loading = "lazy";
+  if (numero > 8) foto.loading = "lazy";
   if (luchador.encuadre) foto.style.objectPosition = luchador.encuadre;
 
   foto.addEventListener("load", () => {

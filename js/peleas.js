@@ -335,7 +335,10 @@ function crearImagen(pelea, clase) {
   imagen.alt = "";
   imagen.width = 700;
   imagen.height = 1000;
-  imagen.loading = "lazy";
+  // La foto del número 1 es lo primero que se ve: va sin lazy y con
+  // prioridad alta. Las demás se cargan al acercarse a ellas
+  if (pelea.puesto === 1) imagen.fetchPriority = "high";
+  else imagen.loading = "lazy";
   return imagen;
 }
 

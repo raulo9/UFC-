@@ -70,6 +70,13 @@ body {
   flex-direction: column; /* el pie siempre queda abajo */
 }
 
+/* El contenido ocupa al menos toda la pantalla. Las tarjetas las pinta el
+   JavaScript después de cargar: sin esto, el pie se veía un momento arriba
+   y luego saltaba hacia abajo (Lighthouse lo marcaba como "layout shift") */
+main {
+  min-height: 100vh;
+}
+
 /* Las imágenes nunca más anchas que su contenedor (evita scroll horizontal) */
 img {
   max-width: 100%;
@@ -88,19 +95,24 @@ a {
 }
 
 /* ---------- Cabecera y navegación ---------- */
+/* Barra un poco transparente: se intuye la página al hacer scroll por
+   detrás, y el desenfoque (backdrop-filter) mantiene legibles los enlaces */
 .cabecera {
-  background: var(--negro);
+  background: rgba(13, 13, 13, 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border-bottom: 3px solid var(--rojo);
   position: sticky; /* la barra se queda arriba al hacer scroll */
   top: 0;
   z-index: 10;
 }
 
+/* En móvil la barra es más baja para no comerse la pantalla */
 .navegacion {
   display: flex;
   align-items: center;
   justify-content: space-between; /* logo a la izquierda, enlaces a la derecha */
-  padding: 0.75rem 1rem;
+  padding: 0.35rem 1rem;
   gap: 1rem;
   max-width: 1200px;
   margin: 0 auto;
@@ -115,13 +127,24 @@ a {
 }
 
 .logo img {
-  height: 1.9rem;
+  height: 1.35rem; /* en escritorio sube a 1.9rem (ver @media de abajo) */
   width: auto;
   transition: transform 0.2s;
 }
 
 .logo:hover img {
   transform: scale(1.05);
+}
+
+/* Escritorio: barra y logo a su tamaño normal */
+@media (min-width: 800px) {
+  .navegacion {
+    padding: 0.75rem 1rem;
+  }
+
+  .logo img {
+    height: 1.9rem;
+  }
 }
 
 /* Con cinco enlaces, en 360 px van más juntos y saltan de línea antes que desbordar */
@@ -1249,7 +1272,6 @@ button:disabled {
   color: #d6d6d6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
-  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1459,15 +1481,15 @@ button:disabled {
 .pie {
   margin-top: auto; /* empuja el pie hacia abajo */
   border-top: 1px solid var(--gris-claro);
-  padding: 1.5rem 1rem;
+  padding: 0.9rem 1rem;
   color: var(--gris-texto);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   text-align: center;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.5rem 1.25rem;
+  gap: 0.25rem 1rem;
 }
 
 /* Cada párrafo del pie ocupa su línea, menos el último (autor y enlace al
@@ -1497,15 +1519,15 @@ button:disabled {
 @media (min-width: 600px) {
   .pie-redes {
     border-left: 1px solid var(--gris-claro);
-    padding-left: 1.25rem;
+    padding-left: 1rem;
   }
 }
 
 .pie-redes a {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.2rem; /* zona de toque más cómoda en móvil */
+  gap: 0.35rem;
+  padding: 0.25rem 0.2rem; /* zona de toque más cómoda en móvil */
   color: var(--gris-texto);
   text-decoration: none;
   transition: color 0.2s;
@@ -1523,8 +1545,8 @@ button:disabled {
 }
 
 .pie-icono {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 0.95rem;
+  height: 0.95rem;
   flex-shrink: 0;
 }
 
