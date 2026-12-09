@@ -323,8 +323,12 @@ function crearTarjetaIconica(arena, invertida) {
   return tarjeta;
 }
 
+// La primera foto que se pinta es la de arriba del todo: esa se carga ya
+let primeraFoto = true;
+
 /* crearFotoArena(arena)
-   Si la arena tiene foto, un <img> con lazy loading. Si no, un bloque
+   Si la arena tiene foto, un <img> con lazy loading (menos la primera, que
+   se ve nada más abrir la página). Si no, un bloque
    decorativo con la ciudad (aria-hidden: el nombre ya está en la tarjeta). */
 function crearFotoArena(arena) {
   if (arena.foto) {
@@ -334,7 +338,12 @@ function crearFotoArena(arena) {
     foto.alt = arena.alt;
     foto.width = 640;
     foto.height = 360;
-    foto.loading = "lazy";
+    if (primeraFoto) {
+      foto.fetchPriority = "high";
+      primeraFoto = false;
+    } else {
+      foto.loading = "lazy";
+    }
     if (arena.encuadre) foto.style.objectPosition = arena.encuadre;
     return foto;
   }
