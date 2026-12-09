@@ -1857,6 +1857,13 @@ button:disabled {
   padding: 0;
 }
 
+/* Igual que el álbum de cromos: mientras está vacía (antes de que el JS
+   pinte las tarjetas) ocupa una pantalla, para que lo de debajo (el
+   Bernabéu, el resto de arenas) no se vea un momento y luego salte */
+.lista-iconicas:empty {
+  min-height: 100vh;
+}
+
 .lista-iconicas {
   list-style: none;
   display: grid;
