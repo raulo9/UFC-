@@ -1,24 +1,17 @@
-/* js/leyendas.js — Hall of Fame: cromos coleccionables (leyendas.html)
-   ------------------------------------------------------------------
-   Usa de js/api.js: pedirApi, textoDeError, crearTexto, IMAGEN_SIN_FOTO,
-   GUARDIAS_ES y las funciones convertirAltura / convertirPeso / convertirAlcance.
+/* js/leyendas.js — Hall of Fame: cromos que se giran (leyendas.html)
+   - La cara de delante (foto, época, logro) la preparé yo: la API no tiene
+     esos datos.
+   - El reverso sí viene de la API, y solo lo pido al girar el cromo:
+     /fighters (altura, peso, alcance, guardia) y /fighters/records (récord).
+     Si lo pidiera todo al cargar serían 88 peticiones, y el plan gratis
+     solo deja 100 al día. Lo que llega lo guardo en localStorage.
+   Uso pedirApi, textoDeError, crearTexto y los convertidores de api.js.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
-   Qué viene de dónde:
-     - La parte delantera (foto, época, logro) la he preparado yo: la API no
-       tiene títulos ni historia de los luchadores.
-     - El reverso SÍ viene de la API y se pide al dar la vuelta al cromo:
-         · /fighters?id=X          → altura, peso, alcance y guardia
-         · /fighters/records?id=X  → victorias, derrotas, KO y sumisiones
-       Las dos peticiones salen a la vez con Promise.all. No se piden al cargar
-       la página porque con 44 cromos serían 88 peticiones y el plan gratuito
-       solo deja 10 por minuto y 100 al día. Lo que llega se guarda en
-       localStorage para no volver a pedirlo.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí.
-   ------------------------------------------------------------------ */
-
+// Modo estricto: el navegador me avisa de errores que si no pasarían callados
 "use strict";
 
-/* Nombre de cada categoría de peso, tal como sale en la etiqueta del cromo */
+// Texto de cada categoría de peso para la etiqueta del cromo
 const PESOS = {
   libre:      { texto: "Peso libre" },
   pesado:     { texto: "Peso pesado" },
@@ -32,9 +25,8 @@ const PESOS = {
   paja:       { texto: "Peso paja" }
 };
 
-/* Banderas: nombre de cada país (para el texto alternativo) y archivo SVG en
-   img/banderas/ (de flagcdn.com, dominio público). Uso imágenes y no emojis
-   de banderas porque Windows no los dibuja: salen dos letras ("IE", "BR"). */
+/* Países: el nombre va en el alt de la bandera. Uso SVG (img/banderas, de
+   flagcdn.com) y no emojis, porque Windows no dibuja los emojis de banderas. */
 const PAISES = {
   us: "Estados Unidos", br: "Brasil", ca: "Canadá", "gb-eng": "Inglaterra",
   ru: "Rusia", cm: "Camerún", ie: "Irlanda", es: "España", au: "Australia",
@@ -42,8 +34,7 @@ const PAISES = {
   ge: "Georgia", cn: "China", kg: "Kirguistán"
 };
 
-/* País de cada luchador (por su id de la API): la bandera con la que sale en
-   la UFC. Topuria pelea por España y Chimaev por los Emiratos. */
+// Bandera de cada luchador según su id de la API (la que lleva en la UFC)
 const BANDERAS = {
   916: "br", 920: "us", 1018: "us", 1066: "us", 1020: "us", 1096: "us",
   403: "us", 1479: "us", 69: "br", 1172: "ca", 43: "br", 532: "us",
@@ -55,13 +46,9 @@ const BANDERAS = {
   380: "kg", 2672: "us"
 };
 
-/* Datos de cada cromo.
-   - id: id del luchador en la API (lo busqué con /fighters?search=nombre).
-   - peso: clave de PESOS (la categoría por la que más se le conoce).
-   - foto: mi foto de acción, o null si no tengo (entonces se usa la de la API).
-   - encuadre (opcional): qué parte de la foto se ve (object-position). Las
-     fotos tienen proporciones distintas y el cromo siempre es 5:7, así que
-     hay que decir dónde está el luchador para que no se corte. */
+/* Cada cromo: id en la API (lo busqué con /fighters?search=), nombre,
+   apodo, grupo (leyenda o actual), peso (clave de PESOS), foto, encuadre
+   (object-position, para que no se corte al luchador), era, logro y logros. */
 const COLECCION = [
   // ----- Retirados: el Hall of Fame -----
   {
@@ -210,7 +197,7 @@ const COLECCION = [
   },
 
   // ----- En activo (diciembre de 2026) -----
-  // "nota" explica qué le pasa en la API (por qué no sale en su categoría del buscador)
+  // "nota" explica si a alguno le falta algo en la API
   {
     id: 92, nombre: "Francis Ngannou", apodo: "The Predator", grupo: "actual", peso: "pesado",
     foto: "img/hall-of-fame/ngannou.jpg", encuadre: "center 10%", era: "2015 – hoy · fuera de la UFC",
@@ -338,12 +325,12 @@ const COLECCION = [
   }
 ];
 
-const CLAVE_FICHAS = "mma-fichas"; // estadísticas + récord ya descargados de la API
+const CLAVE_FICHAS = "mma-fichas"; // fichas ya descargadas de la API
 const fichas = leerStorage(CLAVE_FICHAS, {});
 
-/* leerStorage(clave, valorPorDefecto)
-   localStorage solo guarda texto: lo guardo como JSON y aquí lo convierto de
-   vuelta. Si no hay nada o está corrupto, devuelvo el valor por defecto. */
+/* leerStorage: localStorage solo guarda texto, así que guardo JSON y aquí
+   lo paso a objeto con JSON.parse. Si falla, el try/catch me deja devolver
+   el valor por defecto. */
 function leerStorage(clave, valorPorDefecto) {
   try {
     return JSON.parse(localStorage.getItem(clave)) || valorPorDefecto;
@@ -352,11 +339,9 @@ function leerStorage(clave, valorPorDefecto) {
   }
 }
 
-/* pintarColeccion()
-   No pide nada a la API: crea los cromos a partir de COLECCION y los reparte
-   en los dos álbumes. En la página salen primero los que están en activo y
-   después los retirados, así que numero los cromos en ese mismo orden
-   (Nº 01, Nº 02...), como en un álbum de verdad. */
+/* pintarColeccion: crea los cromos (sin pedir nada a la API) y los mete en
+   su álbum. Primero los de en activo, que salen arriba, para numerarlos en
+   orden. El spread (...) junta los dos arrays filtrados en uno. */
 function pintarColeccion() {
   const albumes = {
     leyenda: document.getElementById("cromos-leyendas"),
@@ -375,11 +360,9 @@ function pintarColeccion() {
   });
 }
 
-/* crearCromo(luchador, numero)
-   Estructura: article.coleccionable > div.interior > las dos caras.
-   El "interior" es lo que gira 180° al darle la vuelta.
-   La cara que está de espaldas lleva "inert": no se llega a sus botones con
-   el tabulador ni la lee el lector de pantalla. */
+/* crearCromo: un <article> con un div "interior" (lo que gira) y dentro las
+   dos caras. La cara de espaldas lleva inert: ni el tabulador ni el lector
+   de pantalla llegan a ella. */
 function crearCromo(luchador, numero) {
   const peso = PESOS[luchador.peso];
 
@@ -394,10 +377,8 @@ function crearCromo(luchador, numero) {
   const trasera = crearTrasera(luchador);
   trasera.inert = true;
 
-  /* Se gira SOLO con el botón del puño de cada cara.
-     evento.detail es el número de clics: con el ratón vale 1 o más y con el
-     teclado (Enter o espacio) vale 0. Lo uso para saber si hay que mover el
-     foco al otro botón (solo hace falta con el teclado). */
+  // Se gira con el botón del puño. evento.detail vale 0 si se pulsó con el
+  // teclado: así sé cuándo tengo que mover el foco
   const girar = (evento) => girarCromo(cromo, delantera, trasera, luchador, evento.detail === 0);
   delantera.querySelector(".boton-girar").addEventListener("click", girar);
   trasera.querySelector(".boton-girar").addEventListener("click", girar);
@@ -407,17 +388,12 @@ function crearCromo(luchador, numero) {
   return cromo;
 }
 
-/* crearDelantera(luchador, numero, peso)
-   Esquema clásico de cromo, de arriba abajo:
-     1. Cabecera: número y rareza.
-     2. Ventana con la foto (nada se pone encima de la foto).
-     3. Nombre, apodo y época.
-     4. Logro y, abajo, la categoría con el botón de girar. */
+// crearDelantera: la cara de delante, de arriba abajo como un cromo clásico
 function crearDelantera(luchador, numero, peso) {
   const cara = document.createElement("div");
   cara.className = "cara cara-delantera";
 
-  // 1. Cabecera
+  // 1. Cabecera: número (padStart rellena con ceros: 5 → "05") y rareza
   const cabecera = document.createElement("div");
   cabecera.className = "carta-cabecera";
   cabecera.append(
@@ -430,8 +406,7 @@ function crearDelantera(luchador, numero, peso) {
   ventana.className = "ventana";
   ventana.append(crearArte(luchador, ventana, numero));
 
-  // 3. Nombre con la bandera de su país a la derecha (los nombres largos van
-  //    más pequeños para que siempre quepan en una línea)
+  // 3. Nombre con su bandera (la clase "largo" achica los nombres largos)
   const nombre = document.createElement("h3");
   nombre.className = "carta-nombre";
   if (luchador.nombre.length > 16) nombre.classList.add("largo");
@@ -458,10 +433,8 @@ function crearDelantera(luchador, numero, peso) {
   return cara;
 }
 
-/* crearPie(izquierda, textoBoton, rotulo)
-   Fila de abajo del cromo: un texto a la izquierda y, a la derecha, el botón
-   del puño para girar el cromo "de un golpe". El puño es decorativo
-   (aria-hidden): lo que lee el lector de pantalla es el aria-label. */
+/* crearPie: fila de abajo con un texto y el botón del puño. El botón lleva
+   aria-label (lo que lee el lector de pantalla) y el puño alt vacío. */
 function crearPie(izquierda, textoBoton, rotulo) {
   const pie = document.createElement("div");
   pie.className = "carta-pie";
@@ -482,18 +455,15 @@ function crearPie(izquierda, textoBoton, rotulo) {
   return pie;
 }
 
-/* crearTrasera(luchador)
-   El reverso tiene SIEMPRE las mismas casillas en el mismo sitio (altura,
-   peso, alcance, guardia, récord), aunque falte algún dato: así todos los
-   cromos miden igual y nada se mueve cuando llegan los datos de la API.
-   Mientras cargan, cada casilla enseña "…". */
+/* crearTrasera: el reverso. Creo las casillas desde el principio con "…"
+   para que el cromo no cambie de tamaño cuando lleguen los datos. */
 function crearTrasera(luchador) {
   const cara = document.createElement("div");
   cara.className = "cara cara-trasera";
 
   const titulo = crearTexto("h3", luchador.nombre, "reverso-titulo");
 
-  // Casillas de la API (se rellenan en pintarFicha)
+  // Casillas de la API en un <dl>; data-dato me dice luego cuál es cuál
   const stats = document.createElement("dl");
   stats.className = "reverso-stats";
   ["Altura", "Peso", "Alcance", "Guardia"].forEach(etiqueta => {
@@ -511,7 +481,7 @@ function crearTrasera(luchador) {
     crearTexto("p", "", "record-detalle")
   );
 
-  // Mensaje de estado del reverso (cargando / error), anunciado por aria-live
+  // Estado (cargando / error). aria-live hace que el lector lo lea al cambiar
   const estado = crearTexto("p", "", "reverso-estado");
   estado.setAttribute("aria-live", "polite");
 
@@ -534,11 +504,8 @@ function crearTrasera(luchador) {
   return cara;
 }
 
-/* crearBandera(codigo)
-   Devuelve la bandera pequeña que va a la derecha del nombre, o null si el
-   luchador no tiene país asignado. El texto alternativo es el nombre del país,
-   así el lector de pantalla dice "Conor McGregor, Irlanda". Si el SVG no
-   carga, se quita la imagen para que no quede un icono roto. */
+/* crearBandera: la banderita del nombre (null si no hay país). El alt es el
+   país. Si el SVG falla, el evento "error" la quita para no dejar un icono roto. */
 function crearBandera(codigo) {
   if (!codigo || !PAISES[codigo]) return null;
   const bandera = document.createElement("img");
@@ -552,13 +519,10 @@ function crearBandera(codigo) {
   return bandera;
 }
 
-/* crearArte(luchador, ventana, numero)
-   Los 8 primeros cromos (las dos primeras filas) se cargan enseguida: son
-   los que se ven al abrir la página. El resto, con lazy loading.
-   Prueba varias fuentes en orden: mi foto, la de la API y la silueta. Cada
-   vez que una falla (evento "error"), paso a la siguiente.
-   Si acaba cargando la de la API (foto de carné con fondo blanco), marco la
-   ventana con la clase "carne" para que el CSS la muestre entera. */
+/* crearArte: la foto del cromo. Pruebo en orden mi foto, la de la API y una
+   silueta; con cada "error" paso a la siguiente (filter(Boolean) quita las
+   vacías). Los 8 primeros cargan ya y el resto con loading "lazy".
+   Si sale la de la API (tipo carné), la clase "carne" la enseña entera. */
 function crearArte(luchador, ventana, numero) {
   const fuentes = [
     luchador.foto,
@@ -588,15 +552,10 @@ function crearArte(luchador, ventana, numero) {
   return foto;
 }
 
-/* girarCromo(...)
-   Primero el "golpe": la clase "golpe" lanza en el CSS el puñetazo del puño
-   y una sacudida del cromo. Un instante después (RETRASO_GOLPE) se pone o
-   quita la clase "girado" y el CSS da la vuelta al cromo (rotateY 180°), así
-   parece que es el golpe lo que lo hace girar.
-   Si el usuario prefiere menos movimiento, no hay golpe y gira al momento.
-   Cambia qué cara es "inert" y, si se usó el teclado, lleva el foco al
-   botón de la cara visible.
-   La primera vez que se ve el reverso pide los datos a la API. */
+/* girarCromo: la clase "golpe" lanza la animación del puñetazo y, con
+   setTimeout, un poco después pongo "girado" (el CSS hace rotateY 180°).
+   matchMedia("prefers-reduced-motion") mira si el usuario quiere menos
+   movimiento: entonces gira sin golpe. */
 const RETRASO_GOLPE = 170;  // ms entre el puñetazo y el giro
 const DURACION_GOLPE = 450; // ms que dura la animación del golpe
 const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -613,12 +572,13 @@ function girarCromo(cromo, delantera, trasera, luchador, conTeclado) {
   setTimeout(() => cromo.classList.remove("golpe"), DURACION_GOLPE);
 }
 
+// darLaVuelta: gira el cromo, cambia qué cara es inert y la primera vez
+// que enseña el reverso pide los datos a la API
 function darLaVuelta(cromo, delantera, trasera, luchador, conTeclado) {
   const mostrandoReverso = cromo.classList.toggle("girado");
   delantera.inert = mostrandoReverso;
   trasera.inert = !mostrandoReverso;
-  // Con el teclado, el foco pasa al botón de la cara que se ve ahora (el
-  // otro botón queda "inert" y se perdería). Con el ratón no hace falta.
+  // Con teclado llevo el foco (focus) al botón de la cara que se ve
   if (conTeclado) (mostrandoReverso ? trasera : delantera).querySelector(".boton-girar").focus();
 
   if (mostrandoReverso && !trasera.dataset.cargado) {
@@ -626,13 +586,10 @@ function darLaVuelta(cromo, delantera, trasera, luchador, conTeclado) {
   }
 }
 
-/* cargarFicha(luchador, trasera)
-   Endpoints (en paralelo con Promise.all, porque no dependen uno del otro):
-     GET /fighters?id=X          → response[0]: height, weight, reach, stance
-     GET /fighters/records?id=X  → response[0]: total.win/loss/draw, ko.win, sub.win
-   Antes miro si ya lo tengo en localStorage de otra visita. Si algo falla
-   (por ejemplo, más de 10 peticiones en un minuto), lo digo en el reverso y
-   no lo marco como cargado: al girarlo otra vez se vuelve a intentar. */
+/* cargarFicha: async/await para esperar a la API sin bloquear la página.
+   Promise.all lanza las dos peticiones a la vez (no dependen una de otra).
+   Si ya la tengo guardada no pido nada. Si falla, el catch lo dice en el
+   reverso y al volver a girarlo se reintenta. */
 async function cargarFicha(luchador, trasera) {
   const estado = trasera.querySelector(".reverso-estado");
 
@@ -650,7 +607,7 @@ async function cargarFicha(luchador, trasera) {
       pedirApi("fighters/records", { id: luchador.id })
     ]);
 
-    // Guardo solo lo que muestro, ya convertido, no la respuesta entera
+    // Guardo solo lo que enseño, ya convertido, y JSON.stringify lo pasa a texto
     fichas[luchador.id] = {
       altura: ficha ? convertirAltura(ficha.height) : null,
       peso: ficha ? convertirPeso(ficha.weight) : null,
@@ -670,10 +627,8 @@ async function cargarFicha(luchador, trasera) {
   }
 }
 
-/* pintarFicha(datos, trasera)
-   Rellena las casillas que ya existían en el reverso (no crea ni quita
-   ninguna, para que el cromo no cambie de tamaño). Si un dato no está en la
-   API pongo "—". */
+/* pintarFicha: rellena con textContent las casillas que ya había ("—" si
+   falta el dato) y marca el reverso con data-cargado. */
 function pintarFicha(datos, trasera) {
   const valores = { Altura: datos.altura, Peso: datos.peso, Alcance: datos.alcance, Guardia: datos.guardia };
   trasera.querySelectorAll(".reverso-stats > div").forEach(casilla => {
@@ -695,4 +650,5 @@ function pintarFicha(datos, trasera) {
   trasera.dataset.cargado = "si";
 }
 
+// Al cargar la página pinto todos los cromos
 pintarColeccion();

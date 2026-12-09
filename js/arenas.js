@@ -1,44 +1,32 @@
-/* js/arenas.js — Arenas míticas de la UFC (arenas.html)
-   ------------------------------------------------------------------
-   Esta página no pide nada a la API de MMA: la API no tiene información de
-   recintos. Los datos los he recogido yo de ufc.com, Guinness World Records
-   y prensa deportiva (diciembre de 2026) y están en el array ARENAS.
-
-   Flujo:
-     1. pintarArenas("todas") crea una tarjeta por arena con createElement.
-        Las 5 icónicas salen en una tarjeta grande con más detalle.
-     2. Los botones del filtro vuelven a llamar a pintarArenas con su tipo
-        (pabellón, estadio o única) y la lista se repinta.
-     3. El filtro elegido se guarda en localStorage para la próxima visita.
-   Usa de js/api.js: crearTexto y columnasPara.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí.
-   ------------------------------------------------------------------ */
+/* js/arenas.js — Arenas míticas (arenas.html)
+   La API no tiene datos de recintos, así que los recogí yo (ufc.com,
+   Guinness y prensa) y los guardo en el array ARENAS.
+   1. pintarArenas crea las tarjetas con createElement.
+   2. Los botones del filtro la vuelven a llamar con su tipo.
+   3. El filtro elegido se guarda en localStorage para la próxima visita.
+   Uso crearTexto y columnasPara de api.js.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
 "use strict";
 
+// Nombre con el que guardo el filtro en localStorage
 const CLAVE_FILTRO = "mma-filtro-arenas";
 
+// Tipos de arena: la clave que uso en el código y el texto que se ve
 const TIPOS_ARENA = {
   pabellon: "Pabellón",
   estadio: "Estadio",
   unica: "Única"
 };
 
-/* Cada arena:
-   - nombre, ciudad, pais, anio (año de su evento más recordado)
-   - ancla (opcional): id de la tarjeta, para enlazarla desde otra página
-     (peleas.html enlaza a arenas.html#t-mobile)
-   - foto / alt (opcional): foto de img/arenas y su texto alternativo. Si
-     no hay foto, la tarjeta enseña un bloque con el nombre de la ciudad
-     (así no se pide ninguna imagen que no existe y no hay errores 404)
-   - encuadre (opcional): qué parte de la foto se ve (object-position)
-   - tipo: clave de TIPOS_ARENA
-   - cifra / cifraTexto (opcional): el dato grande de la tarjeta
-   - evento: el evento por el que es mítica
-   - historia: una o dos frases (arenas normales)
-   - iconica (opcional): true en las 5 más importantes. Esas salen en una
-     tarjeta grande a todo el ancho, con "detalle" (varios párrafos) y
-     "datos" (tres cifras clave) en lugar de "historia" */
+/* Datos de cada arena (un objeto por arena):
+   - nombre, ciudad, pais, anio (año de su evento más recordado), tipo
+   - ancla: id de la tarjeta para enlazarla (arenas.html#t-mobile)
+   - foto, alt y encuadre (qué parte de la foto se ve, object-position)
+   - cifra y cifraTexto: el dato grande de la tarjeta
+   - evento e historia (una o dos frases)
+   - iconica: las 5 más importantes. Salen en grande con "detalle" (varios
+     párrafos) y "datos" (tres cifras) en vez de "historia" */
 const ARENAS = [
   {
     nombre: "McNichols Sports Arena", foto: "img/arenas/mcnichols.jpg",
@@ -168,6 +156,7 @@ const ARENAS = [
   }
 ];
 
+// Elementos del HTML que uso. querySelectorAll devuelve todos los botones
 const listaIconicas = document.getElementById("lista-iconicas");
 const lista = document.getElementById("lista-arenas");
 const bloqueIconicas = document.getElementById("bloque-iconicas");
@@ -176,16 +165,11 @@ const contador = document.getElementById("contador-arenas");
 const bloqueBernabeu = document.getElementById("bloque-bernabeu");
 const botonesFiltro = document.querySelectorAll(".boton-filtro");
 
-/* pintarArenas(tipo)
-   Vacía las dos listas y crea las tarjetas de las arenas de ese tipo
-   ("todas" para no filtrar), en orden cronológico:
-     - las icónicas, en tarjetas grandes una debajo de otra;
-     - el resto, en una rejilla de tarjetas iguales.
-   Si un bloque se queda vacío con el filtro, se oculta entero (con su título).
-   Además le digo a la rejilla cuántas columnas usar (data-columnas) según
-   cuántas tarjetas hay, para que ninguna fila quede con una tarjeta suelta:
-   8 → 4 columnas (2 filas llenas), 6 → 3 columnas, 1 → una tarjeta de
-   ancho normal, no estirada. */
+/* pintarArenas(tipo): pinto las arenas de ese tipo ("todas" = sin filtro).
+   - filter se queda con las del tipo y sort las ordena por año.
+   - Las icónicas van en tarjetas grandes y el resto en una rejilla.
+   - replaceChildren vacía la lista y mete las tarjetas nuevas de una vez.
+   - Si un bloque se queda vacío, lo oculto con hidden. */
 function pintarArenas(tipo) {
   const elegidas = ARENAS
     .filter(arena => tipo === "todas" || arena.tipo === tipo)
@@ -193,17 +177,16 @@ function pintarArenas(tipo) {
   const iconicas = elegidas.filter(arena => arena.iconica);
   const otras = elegidas.filter(arena => !arena.iconica);
 
-  // Icónicas: la foto alterna de lado (una a la izquierda, la siguiente a la derecha)
+  // Icónicas: la foto cambia de lado en cada tarjeta (posicion % 2).
+  // animationDelay hace que entren una detrás de otra
   listaIconicas.replaceChildren(...iconicas.map((arena, posicion) => {
     const tarjeta = crearTarjetaIconica(arena, posicion % 2 === 1);
     tarjeta.style.animationDelay = posicion * 80 + "ms";
     return tarjeta;
   }));
 
-  // Si el filtro deja una sola tarjeta normal debajo de las grandes (Estadios:
-  // Marvel + Rogers; Únicas: Sphere + Casa Blanca), quedaba una grande y una
-  // pequeña suelta. En ese caso la normal también sale en grande, siguiendo
-  // la alternancia de lados, pero sin el sello «Icónica».
+  // Si queda una sola arena normal bajo las grandes (Estadios, Únicas), la
+  // pongo también en grande para que no quede una pequeña suelta
   const enGrande = iconicas.length > 0 && otras.length === 1;
 
   lista.replaceChildren(...otras.map((arena, posicion) => {
@@ -213,19 +196,20 @@ function pintarArenas(tipo) {
     tarjeta.style.animationDelay = posicion * 50 + "ms";
     return tarjeta;
   }));
+  // dataset.columnas escribe el atributo data-columnas, que lee el CSS
   lista.dataset.columnas = enGrande ? "grande" : columnasPara(otras.length);
 
   bloqueIconicas.hidden = iconicas.length === 0;
   bloqueOtras.hidden = otras.length === 0;
 
-  // El Bernabéu es un estadio: solo sale con «Todas» y con «Estadios».
-  // En «Pabellones» y «Únicas» no pinta nada
+  // El Bernabéu es un estadio: solo sale con «Todas» y «Estadios»
   if (bloqueBernabeu) bloqueBernabeu.hidden = tipo !== "todas" && tipo !== "estadio";
 
+  // Contador: "13 arenas · 5 icónicas" (el operador ? elige singular o plural)
   contador.textContent = (elegidas.length === 1 ? "1 arena" : elegidas.length + " arenas") +
     (iconicas.length ? " · " + iconicas.length + (iconicas.length === 1 ? " icónica" : " icónicas") : "");
 
-  // Marco el botón activo (aria-pressed lo anuncia el lector de pantalla)
+  // Marco el botón activo. aria-pressed le dice al lector de pantalla cuál está pulsado
   botonesFiltro.forEach(boton => {
     const activo = boton.dataset.tipo === tipo;
     boton.classList.toggle("activo", activo);
@@ -233,9 +217,8 @@ function pintarArenas(tipo) {
   });
 }
 
-/* crearTarjetaArena(arena)
-   Estructura: li.arena > cabecera (año + tipo), nombre, lugar, cifra
-   grande (si la hay), evento e historia. */
+/* crearTarjetaArena(arena): tarjeta pequeña de la rejilla.
+   <li> con foto, año y tipo, nombre, lugar, cifra (si hay), evento e historia */
 function crearTarjetaArena(arena) {
   const tarjeta = document.createElement("li");
   tarjeta.className = "arena " + arena.tipo;
@@ -272,14 +255,11 @@ function crearTarjetaArena(arena) {
   return tarjeta;
 }
 
-/* crearTarjetaIconica(arena, invertida)
-   Tarjeta grande que ocupa toda la fila: foto a un lado y, al otro, el sello
-   «Icónica», año y tipo, nombre, lugar, evento, la historia en varios
-   párrafos y tres datos clave en una lista de definiciones (<dl>).
-   "invertida" pone la foto a la derecha para que no queden todas iguales.
-   También sirve para una arena normal que se enseña en grande (ver
-   pintarArenas): entonces no lleva sello ni borde dorado (clase "sin-sello"),
-   su historia es el único párrafo y su cifra, si la tiene, la única casilla. */
+/* crearTarjetaIconica(arena, invertida): tarjeta grande a todo el ancho.
+   Foto a un lado y al otro el texto: sello «Icónica», datos, varios párrafos
+   y tres cifras en una lista de definiciones (<dl>: dt = qué es, dd = valor).
+   "invertida" pone la foto a la derecha. Si la arena no es icónica, va sin
+   sello (clase "sin-sello"). */
 function crearTarjetaIconica(arena, invertida) {
   const tarjeta = document.createElement("li");
   tarjeta.className = "arena iconica " + arena.tipo + (invertida ? " invertida" : "") +
@@ -298,6 +278,7 @@ function crearTarjetaIconica(arena, invertida) {
 
   const detalle = document.createElement("div");
   detalle.className = "iconica-detalle";
+  // Si no tiene "detalle", uso su "historia" como único párrafo
   (arena.detalle || [arena.historia]).forEach(parrafo => detalle.append(crearTexto("p", parrafo, "")));
 
   const datos = document.createElement("dl");
@@ -323,13 +304,15 @@ function crearTarjetaIconica(arena, invertida) {
   return tarjeta;
 }
 
-// La primera foto que se pinta es la de arriba del todo: esa se carga ya
+// La primera foto es la de arriba del todo: esa la cargo enseguida
 let primeraFoto = true;
 
-/* crearFotoArena(arena)
-   Si la arena tiene foto, un <img> con lazy loading (menos la primera, que
-   se ve nada más abrir la página). Si no, un bloque
-   decorativo con la ciudad (aria-hidden: el nombre ya está en la tarjeta). */
+/* crearFotoArena(arena): el <img> de la arena.
+   - loading="lazy": la foto se descarga al acercarse a ella (menos la
+     primera, que va con fetchPriority "high" porque se ve nada más entrar).
+   - width y height reservan el hueco mientras carga.
+   - Sin foto, pongo un bloque con la ciudad. aria-hidden lo oculta al
+     lector de pantalla porque es decorativo. */
 function crearFotoArena(arena) {
   if (arena.foto) {
     const foto = document.createElement("img");
@@ -352,7 +335,8 @@ function crearFotoArena(arena) {
   return hueco;
 }
 
-// Eventos: cada botón del filtro repinta la lista y guarda la elección
+// Cada botón del filtro repinta la lista y guarda la elección en localStorage
+// (dataset.tipo lee su atributo data-tipo)
 botonesFiltro.forEach(boton => {
   boton.addEventListener("click", () => {
     pintarArenas(boton.dataset.tipo);
@@ -360,10 +344,9 @@ botonesFiltro.forEach(boton => {
   });
 });
 
-/* Al cargar: el último filtro usado (si es válido) o todas.
-   Excepción: si se llega desde un enlace con ancla (arenas.html#t-mobile,
-   desde peleas.html), pinto todas para que esa arena exista seguro aunque el
-   filtro guardado la ocultara, y después me desplazo hasta ella. */
+/* Al cargar uso el último filtro guardado, o "todas".
+   Si se llega con un ancla (arenas.html#t-mobile, desde peleas.html), pinto
+   todas para que esa arena exista y bajo hasta ella con scrollIntoView. */
 const filtroGuardado = localStorage.getItem(CLAVE_FILTRO);
 const anclaPedida = location.hash.slice(1);
 const vieneDeEnlace = ARENAS.some(arena => arena.ancla && arena.ancla === anclaPedida);

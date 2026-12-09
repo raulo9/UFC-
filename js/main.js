@@ -1,15 +1,13 @@
-/* js/main.js — Buscador de luchadores de MMA (index.html)
-   ------------------------------------------------------------------
-   Usa las funciones de js/api.js (pedirApi, textoDeError, crearTexto,
-   arreglarTexto), que se carga antes. Allí está explicado cómo se pide a la
-   API y cómo se comprueban los errores.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí. Cada función
-   explica qué hace y por qué.
-   ------------------------------------------------------------------ */
+/* js/main.js — Buscador de luchadores (index.html)
+   Pido los luchadores a la API por categoría o por nombre, los ordeno con
+   el ranking UFC y los pinto en tarjetas con paginación.
+   Uso pedirApi, textoDeError, crearTexto y arreglarTexto de api.js.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
+// Modo estricto: el navegador me avisa de errores que si no pasarían callados
 "use strict";
 
-// ---------- Configuración ----------
+// ---------- Configuración (const: valores que no cambian) ----------
 
 const POR_PAGINA = 12;                     // tarjetas por página (listas largas)
 const CATEGORIA_INICIAL = "Heavyweight";   // lo que se ve al entrar la primera vez
@@ -20,10 +18,8 @@ const MAX_RECIENTES = 5;
 const MAX_NOMBRES = 2000;
 const CLAVE_CAMPEONES = "mma-campeones-buscados"; // campeones que tuve que buscar aparte
 
-// La API devuelve las categorías y la guardia en inglés: las traduzco al mostrarlas,
-// pero a la API siempre le envío el nombre original (si no, no encuentra nada).
-// Aquí están también las categorías "raras" (peso pactado, libre...) porque
-// algún luchador de una búsqueda puede traerlas, aunque no salgan como botón.
+// La API da las categorías en inglés: las traduzco al enseñarlas, pero a
+// la API le mando siempre el nombre original
 const CATEGORIAS_ES = {
   "Bantamweight": "Peso gallo",
   "Catch Weight": "Peso pactado",
@@ -40,12 +36,8 @@ const CATEGORIAS_ES = {
   "Strawweight": "Peso paja"
 };
 
-/* Ranking oficial de la UFC (ufc.com/rankings, actualizado en noviembre de 2026).
-   La API de API-Sports no trae ningún ranking, así que lo copio aquí para poder
-   ordenar los resultados del campeón hacia abajo. Hay que actualizarlo a mano.
-   - Las claves son los nombres de categoría tal como los devuelve la API.
-   - Posición 0 = campeón, después del #1 al #15.
-   - Un "=" delante significa empate con el anterior (mismo número). */
+/* Ranking de ufc.com (noviembre de 2026). La API no trae ranking, así que lo
+   copié yo. Posición 0 = campeón, luego del #1 al #15; "=" = empatado. */
 const RANKING_UFC = {
   "Flyweight": ["Joshua Van", "Alexandre Pantoja", "=Manel Kape", "Brandon Royval", "Tatsuro Taira", "Kyoji Horiguchi", "Lone'er Kavanagh", "Asu Almabayev", "Brandon Moreno", "Amir Albazi", "Ramazan Temirov", "Tim Elliott", "Sumudaerji", "=Steve Erceg", "Charles Johnson", "Tagir Ulanbekov"],
   "Bantamweight": ["Petr Yan", "Merab Dvalishvili", "Sean O'Malley", "Song Yadong", "Umar Nurmagomedov", "Mario Bautista", "Cory Sandhagen", "Payton Talbott", "David Martinez", "Aiemann Zahabi", "Raul Rosas Jr.", "Marlon Vera", "Deiveson Figueiredo", "=Marcus McGhee", "Raoni Barcelos", "Bryce Mitchell"],
@@ -60,10 +52,7 @@ const RANKING_UFC = {
   "Women's Bantamweight": ["Kayla Harrison", "Amanda Nunes", "Julianna Peña", "=Joselyne Edwards", "Ailin Perez", "Luana Santos", "Yana Santos", "Bia Mesquita", "Raquel Pennington", "Jacqueline Cavalcanti", "Karol Rosa", "Michelle Montague", "Macy Chiasson", "Nora Cornolle", "Alice Pereira", "Chelsea Chandler"]
 };
 
-/* Divisiones oficiales de la UFC: las 8 masculinas y las 3 femeninas que
-   tienen campeón y ranking. La API devuelve también categorías que no existen
-   como división (peso pactado, peso libre, superpesado, pluma femenino...):
-   esas no salen como botón. Uso las mismas claves que RANKING_UFC. */
+// Las 11 divisiones oficiales. Object.keys me da las claves del ranking
 const DIVISIONES_UFC = Object.keys(RANKING_UFC);
 
 // Texto corto de cada botón ("Pesado" en vez de "Peso pesado")
@@ -73,12 +62,10 @@ const NOMBRE_CORTO = {
   "Light Heavyweight": "Semipesado", "Heavyweight": "Pesado", "Strawweight": "Paja"
 };
 
-/* normalizarNombre(nombre)
-   La API y ufc.com no escriben los nombres igual: tildes ("Jiří Procházka"
-   frente a "Jiri Prochazka"), apóstrofos distintos o el orden chino del
-   nombre ("Zhang Weili" frente a "Weili Zhang"). Para compararlos quito las
-   tildes, paso a minúsculas, me quedo solo con letras y ordeno las palabras.
-   Así los dos textos se convierten en la misma clave. */
+/* normalizarNombre: la API y ufc.com escriben distinto algunos nombres
+   (tildes, apóstrofos, "Zhang Weili" / "Weili Zhang"). Quito tildes, paso a
+   minúsculas con expresiones regulares y ordeno las palabras: así los dos
+   dan la misma clave. */
 function normalizarNombre(nombre) {
   return nombre
     .normalize("NFD")                  // separa la letra de su tilde: "í" → "i" + "´"
@@ -93,9 +80,8 @@ function normalizarNombre(nombre) {
     .join(" ");
 }
 
-/* Convierto RANKING_UFC en un Map: nombre normalizado → { categoria, puesto }.
-   Lo hago una vez al cargar para que buscar el puesto de un luchador sea
-   inmediato y no recorrer todas las listas cada vez. */
+/* Paso el ranking a un Map (nombre → { categoria, puesto }) una sola vez:
+   así buscar el puesto de alguien es inmediato. */
 const PUESTOS_UFC = new Map();
 Object.entries(RANKING_UFC).forEach(([categoria, nombres]) => {
   let puesto = 0;
@@ -111,12 +97,8 @@ function buscarPuesto(luchador) {
   return PUESTOS_UFC.get(normalizarNombre(luchador.name)) || null;
 }
 
-/* ordenarPorRanking(lista, categoria)
-   Orden: primero el campeón, luego del #1 al #15 y, detrás, el resto por
-   orden alfabético (la API no da más información para ordenarlos).
-   Si estoy viendo una categoría, solo cuento el ranking de ESA categoría:
-   un luchador puede estar en la lista de la API como peso pesado pero tener
-   su ranking en semipesado, y no debe colarse arriba. */
+/* ordenarPorRanking: campeón, del #1 al #15 y el resto por orden alfabético
+   (localeCompare). Solo cuento el ranking de la categoría que estoy viendo. */
 function ordenarPorRanking(lista, categoria) {
   const puestoPara = luchador => {
     const datos = buscarPuesto(luchador);
@@ -134,7 +116,7 @@ function textoPuesto(datos) {
   return datos.puesto === 0 ? "Campeón" : "#" + datos.puesto;
 }
 
-// ---------- Elementos de la página ----------
+// ---------- Elementos del HTML (getElementById) ----------
 
 const formulario = document.getElementById("form-busqueda");
 const campoBusqueda = document.getElementById("buscador");
@@ -153,7 +135,7 @@ const botonVerTodos = document.getElementById("ver-todos");
 const detalle = document.getElementById("detalle");
 const detalleContenido = document.getElementById("detalle-contenido");
 
-// ---------- Estado de la aplicación ----------
+// ---------- Estado (let: valores que van cambiando) ----------
 
 let listaCompleta = [];      // todo lo que devolvió la API en la última petición
 let luchadores = [];         // lo que se enseña ahora (todo o solo el ranking)
@@ -169,15 +151,9 @@ let campeonAusente = null;   // nombre del campeón si la API no lo da ni buscá
    PETICIONES A LA API
    ================================================================== */
 
-/* cargarCategorias(categoriaElegida)
-   Endpoint: GET /categories (sin parámetros).
-   JSON usado: "response" es un array de textos, p. ej. ["Bantamweight", ...].
-   La API trae más categorías de las que existen de verdad en la UFC, así
-   que me quedo solo con las de DIVISIONES_UFC (y en ese orden, de la más
-   ligera a la más pesada). Con cada una creo un botón: las masculinas en un
-   grupo y las femeninas en otro.
-   Si la petición falla, creo los botones igualmente con mi lista: los
-   nombres son los mismos que usa la API, así que el filtro sigue funcionando. */
+/* cargarCategorias: pide /categories (async/await) y me quedo con las
+   divisiones oficiales. Creo un botón por cada una. Si la API falla, el
+   catch me deja usar mi propia lista y el filtro sigue funcionando. */
 async function cargarCategorias(categoriaElegida) {
   let disponibles = DIVISIONES_UFC;
   try {
@@ -197,10 +173,8 @@ async function cargarCategorias(categoriaElegida) {
   marcarDivision(categoriaElegida);
 }
 
-/* crearBotonDivision(division)
-   Botón con el nombre corto ("Pesado"). El aria-label lleva el nombre
-   completo ("Peso pesado") para el lector de pantalla, y data-categoria el
-   nombre en inglés que se envía a la API. */
+/* crearBotonDivision: botón con el nombre corto. aria-label lleva el nombre
+   completo para el lector de pantalla y data-categoria el de la API. */
 function crearBotonDivision(division) {
   const base = division.replace("Women's ", "");
   const boton = crearTexto("button", NOMBRE_CORTO[base] || base, "boton-filtro boton-division");
@@ -216,9 +190,7 @@ function crearBotonDivision(division) {
   return boton;
 }
 
-/* marcarDivision(categoria)
-   Resalta el botón de la división elegida (aria-pressed lo anuncia el
-   lector de pantalla). Con null no queda ninguno marcado (búsqueda por nombre). */
+// marcarDivision: resalta el botón elegido (clase activo + aria-pressed)
 function marcarDivision(categoria) {
   document.querySelectorAll(".boton-division").forEach(boton => {
     const activo = boton.dataset.categoria === categoria;
@@ -227,21 +199,10 @@ function marcarDivision(categoria) {
   });
 }
 
-/* completarCampeon(lista, categoria)
-   Problema real de la API: algunos campeones no salen en la lista de su
-   división. Por ejemplo, /fighters?category=Middleweight devuelve 310
-   luchadores pero no a Sean Strickland, el campeón, porque la API le tiene
-   puesto "category": null. Sin esto, el peso medio empezaría por el #2.
-   Qué hace:
-     - Mira si el campeón de RANKING_UFC está en la lista. Si está, no pide nada.
-     - Si falta, primero lo busca en localStorage (ya lo encontré otro día).
-     - Si no, hace UNA petición a /fighters?search=Nombre y se queda solo con
-       el que tenga exactamente ese nombre (normalizarNombre). Lo guardo en
-       localStorage para no volver a gastar esa petición de las 100 diarias.
-     - Si la API tampoco lo encuentra o falla, devuelve su nombre para avisar
-       en el mensaje de estado; la división se pinta igual con el resto.
-   Endpoint: GET /fighters con { search: "Sean Strickland" }.
-   Devuelve null si el campeón ya está (o lo he añadido) y el nombre si no. */
+/* completarCampeon: a veces la API no mete al campeón en su división (a
+   Strickland le tiene sin categoría). Si falta, lo busco en localStorage o
+   con una petición /fighters?search= y lo guardo. Devuelvo su nombre si no
+   lo encuentro, para avisarlo. some() mira si ya está en la lista. */
 async function completarCampeon(lista, categoria) {
   const campeon = RANKING_UFC[categoria] && RANKING_UFC[categoria][0];
   if (!campeon) return null;
@@ -269,26 +230,16 @@ async function completarCampeon(lista, categoria) {
     localStorage.setItem(CLAVE_CAMPEONES, JSON.stringify(guardados));
   }
 
-  // La API le tiene sin categoría: le pongo la de la división que estoy viendo
-  // para que la cabecera de la tarjeta no diga "Sin categoría".
+  // Copio el objeto con spread ({...}) y le pongo la categoría que falta
   lista.push({ ...encontrado, category: encontrado.category || categoria });
   return null;
 }
 
-/* cargarLuchadores(parametros, descripcion)
-   Endpoint: GET /fighters con { search: "texto" } (buscador) o
-   { category: "Heavyweight" } (filtro). La API pide al menos uno de los dos.
-   JSON usado: "response" es un array de luchadores. Cada luchador trae id,
-   name, nickname, photo, birth_date, height, weight, reach, stance, category
-   y team.name.
-   Qué hace:
-     - Muestra "Cargando…" antes de pedir y un mensaje claro si falla, para
-       que la página nunca se quede en blanco.
-     - Ordena por el ranking de la UFC (campeón primero) y pinta la primera página.
-     - Guarda la búsqueda en localStorage para repetirla al volver a entrar.
-     - Si el usuario lanza otra búsqueda antes de que llegue la anterior,
-       descarta la respuesta vieja: así no se pintan resultados que ya no
-       corresponden. */
+/* cargarLuchadores: pide /fighters por nombre (search) o por categoría.
+   - Enseño "Cargando…" y, si falla, el error (try/catch/finally).
+   - aria-busy avisa al lector de pantalla de que está cargando.
+   - Guardo la búsqueda en localStorage para la próxima visita.
+   - numeroPeticion descarta respuestas viejas si busco otra cosa antes. */
 async function cargarLuchadores(parametros, descripcion) {
   const numeroPeticion = ++ultimaPeticion;
 
@@ -310,7 +261,7 @@ async function cargarLuchadores(parametros, descripcion) {
       if (numeroPeticion !== ultimaPeticion) return;
     }
 
-    // Corrijo los textos mal codificados antes de usarlos (ver arreglarTexto)
+    // Arreglo los textos que la API trae con letras raras
     lista.forEach(luchador => {
       luchador.name = arreglarTexto(luchador.name);
       luchador.nickname = arreglarTexto(luchador.nickname);
@@ -341,14 +292,9 @@ async function cargarLuchadores(parametros, descripcion) {
   }
 }
 
-/* aplicarVista()
-   No hace ninguna petición. La API devuelve TODOS los luchadores de la
-   categoría (238 en peso pesado), pero al elegir una categoría enseño solo
-   al campeón y a los clasificados del ranking UFC, que es lo interesante.
-   El botón "Ver todos" cambia soloRanking y vuelve a llamar a esta función
-   con la misma lista, sin volver a pedirla.
-   En las búsquedas por nombre se ve siempre todo: suelen ser pocos y la
-   persona busca a alguien concreto, esté clasificado o no. */
+/* aplicarVista: sin peticiones. De una categoría enseño solo el ranking, y
+   "Ver todos" cambia soloRanking con la misma lista ya descargada. En las
+   búsquedas por nombre se ve todo. */
 function aplicarVista() {
   const clasificados = categoriaActual
     ? listaCompleta.filter(luchador => {
@@ -357,13 +303,13 @@ function aplicarVista() {
       })
     : [];
 
-  // Si no hay ningún clasificado en la lista (búsqueda por nombre), enseño todos
+  // Si no hay clasificados, enseño todos
   const filtrar = soloRanking && clasificados.length > 0;
   luchadores = filtrar ? clasificados : listaCompleta;
   viendoRanking = filtrar;
 
   if (filtrar) {
-    // Si no pude conseguir al campeón, lo digo en vez de contarlo como si estuviera
+    // Si falta el campeón, lo digo (operador ternario ? : para elegir el texto)
     const total = " (de " + listaCompleta.length + " luchadores).";
     mostrarEstado(campeonAusente
       ? "Ranking UFC " + descripcionActual + ": " + clasificados.length + " clasificados que tiene la API" +
@@ -375,19 +321,16 @@ function aplicarVista() {
     mostrarEstado(luchadores.length + (luchadores.length === 1 ? " luchador " : " luchadores ") + descripcionActual + ".");
     botonVerTodos.textContent = "Ver solo el ranking";
   }
-  // El botón solo tiene sentido si hay ranking y además más luchadores fuera de él
+  // El botón solo sale si hay ranking y más luchadores fuera de él
   botonVerTodos.hidden = clasificados.length === 0 || clasificados.length === listaCompleta.length;
 
   paginaActual = 1;
   pintarPagina();
 }
 
-/* cargarRecord(idLuchador, contenedor)
-   Endpoint: GET /fighters/records con { id: 214 }.
-   JSON usado: response[0] con total.win / total.loss / total.draw y
-   ko.win / sub.win (victorias por KO y por sumisión).
-   Se pide solo al abrir la ficha de un luchador: el listado no lo necesita y
-   pedirlo para las 12 tarjetas gastaría 12 peticiones de las 100 diarias. */
+/* cargarRecord: pide /fighters/records solo al abrir una ficha (pedirlo
+   para cada tarjeta gastaría muchas peticiones). [record] saca el primer
+   elemento del array con desestructuración. */
 async function cargarRecord(idLuchador, contenedor) {
   contenedor.replaceChildren(crearTexto("p", "Cargando récord…", "detalle-mensaje"));
 
@@ -417,13 +360,9 @@ async function cargarRecord(idLuchador, contenedor) {
    PINTAR EN LA PÁGINA
    ================================================================== */
 
-/* pintarPagina()
-   No hace ninguna petición: la API devuelve todos los luchadores de golpe
-   (238 en Peso pesado), así que divido en trozos de 12 el array que ya tengo
-   guardado y creo las tarjetas de la página actual.
-   El ranking no se divide: son como mucho 16 (campeón + 15) y antes, según
-   cuántos tuviera la API, unas divisiones cabían en una página y otras
-   dejaban 3 o 4 luchadores en la página 2. */
+/* pintarPagina: paginación sin peticiones. Con slice corto el array en
+   trozos de 12 y con map creo las tarjetas. El ranking (máx. 16) va entero.
+   Math.ceil redondea hacia arriba el total de páginas. */
 function pintarPagina() {
   const porPagina = viendoRanking ? Math.max(luchadores.length, 1) : POR_PAGINA;
   const totalPaginas = Math.ceil(luchadores.length / porPagina);
@@ -435,9 +374,7 @@ function pintarPagina() {
 
   resultados.replaceChildren(...tarjetas);
 
-  // En pantalla grande van 3 por fila. Con el ranking completo (16: campeón
-  // + 15) quedaban 5 filas y una tarjeta suelta; si el número cuadra mejor
-  // con 4 (múltiplo de 4 pero no de 3), uso 4 columnas: 16 → 4 filas de 4
+  // 3 columnas, o 4 si así no queda ninguna tarjeta suelta (16 = 4 × 4)
   const cuatro = viendoRanking && tarjetas.length % 4 === 0 && tarjetas.length % 3 !== 0;
   resultados.dataset.columnas = cuatro ? "4" : "3";
 
@@ -447,16 +384,12 @@ function pintarPagina() {
   botonSiguiente.disabled = paginaActual === totalPaginas;
 }
 
-/* crearTarjeta(luchador, posicion)
-   Convierte un objeto de response[] en un <article>. Uso createElement y
-   textContent en vez de innerHTML: textContent mete el dato como texto, así
-   que si un nombre trajera algo como "<script>" no se ejecutaría.
-   Campos usados: category y weight (cabecera), photo (imagen), name,
-   nickname, birth_date, height, reach, stance y team.name. */
+/* crearTarjeta: un luchador → un <article>. Uso createElement y textContent
+   y no innerHTML: así, si la API trajera código, no se ejecutaría. */
 function crearTarjeta(luchador, posicion) {
   const tarjeta = document.createElement("article");
   tarjeta.className = "cromo";
-  // Retraso escalonado para que las tarjetas aparezcan una tras otra (animación en CSS)
+  // animationDelay: las tarjetas aparecen una detrás de otra
   tarjeta.style.animationDelay = posicion * 40 + "ms";
 
   const cabecera = document.createElement("header");
@@ -466,7 +399,7 @@ function crearTarjeta(luchador, posicion) {
     crearTexto("span", convertirPeso(luchador.weight) || "", "cromo-peso")
   );
 
-  // Si está en el ranking UFC, añado la insignia; el campeón lleva además el marco dorado
+  // Insignia del ranking (prepend la pone la primera); el campeón va en dorado
   const ranking = buscarPuesto(luchador);
   if (ranking) {
     const insignia = crearTexto("span", textoPuesto(ranking), "cromo-ranking");
@@ -486,30 +419,26 @@ function crearTarjeta(luchador, posicion) {
 
   const ficha = document.createElement("dl");
   ficha.className = "cromo-ficha";
-  // Solo aparecen los que la API trae para este luchador (ver añadirDato)
+  // Solo salen los datos que trae la API (ver añadirDato)
   añadirDato(ficha, "Edad", calcularEdad(luchador.birth_date));
   añadirDato(ficha, "Altura", convertirAltura(luchador.height));
   añadirDato(ficha, "Alcance", convertirAlcance(luchador.reach));
   añadirDato(ficha, "Guardia", GUARDIAS_ES[luchador.stance] || luchador.stance);
   añadirDato(ficha, "Equipo", luchador.team && luchador.team.name);
 
-  // Botón para abrir la ficha completa. aria-label con el nombre para que el
-  // lector de pantalla no lea "Ver ficha" doce veces sin saber de quién.
+  // El aria-label lleva el nombre para que el lector sepa de quién es la ficha
   const boton = crearTexto("button", "Ver ficha y récord", "cromo-boton");
   boton.type = "button";
   boton.setAttribute("aria-label", "Ver ficha y récord de " + luchador.name);
   boton.addEventListener("click", () => abrirDetalle(luchador));
 
-  // La foto va arriba, pegada a los bordes, como en las tarjetas de Arenas y Peleas
+  // La foto arriba, como en Arenas y Peleas
   tarjeta.append(crearFoto(luchador), cabecera, datos, ficha, boton);
   return tarjeta;
 }
 
-/* crearFoto(luchador)
-   La API da una URL en "photo" para todos los luchadores, pero muchas no
-   existen en su servidor (dan 404). Por eso escucho el evento "error" de la
-   imagen y, si falla, pongo la silueta. { once: true } evita un bucle si la
-   silueta también fallara. */
+/* crearFoto: muchas fotos de la API dan 404, así que con el evento "error"
+   pongo una silueta. { once: true } evita un bucle si también fallara. */
 function crearFoto(luchador) {
   const foto = document.createElement("img");
   foto.className = "cromo-foto";
@@ -525,10 +454,8 @@ function crearFoto(luchador) {
   return foto;
 }
 
-/* abrirDetalle(luchador)
-   Vista de detalle en un <dialog>. Los datos personales ya los tengo del
-   listado y no hace falta volver a pedirlos. El récord no viene ahí, así que
-   lanzo una petición nueva (cargarRecord) solo para este luchador. */
+/* abrirDetalle: la ficha en un <dialog> que abro con showModal(). Los datos
+   ya los tengo; solo pido el récord con cargarRecord. */
 function abrirDetalle(luchador) {
   const titulo = crearTexto("h2", luchador.name, "detalle-titulo");
   titulo.id = "detalle-titulo";
@@ -564,10 +491,8 @@ function abrirDetalle(luchador) {
   cargarRecord(luchador.id, record);
 }
 
-/* mostrarEstado(texto, esError)
-   Escribe en el párrafo de estado (que tiene aria-live) los mensajes de
-   carga, error y "no hay resultados". Si es un error, la clase lo pinta en
-   rojo. */
+/* mostrarEstado: escribe el mensaje de carga o error en el párrafo con
+   aria-live (el lector lo lee solo). esError = false es un valor por defecto. */
 function mostrarEstado(texto, esError = false) {
   estado.textContent = texto;
   estado.classList.toggle("error", esError);
@@ -577,12 +502,8 @@ function mostrarEstado(texto, esError = false) {
    SUGERENCIAS Y BÚSQUEDAS RECIENTES (localStorage, sin peticiones)
    ================================================================== */
 
-/* guardarNombres(lista)
-   Cada vez que llegan luchadores de la API, guardo sus nombres. Con ellos
-   relleno el <datalist> del buscador: al escribir "pan", el navegador
-   propone "Alexandre Pantoja". Así se busca más rápido y sin errores de
-   escritura, y como son nombres que ya vinieron de la API, al buscarlos
-   seguro que hay resultado. No gasta ninguna petición. */
+/* guardarNombres: guardo los nombres que llegan para rellenar el <datalist>
+   del buscador (sugerencias al escribir). Set quita los repetidos. */
 function guardarNombres(lista) {
   const nombres = new Set(leerLista(CLAVE_NOMBRES));
   lista.forEach(luchador => { if (luchador.name) nombres.add(luchador.name); });
@@ -591,6 +512,7 @@ function guardarNombres(lista) {
   pintarSugerencias(recortados);
 }
 
+// pintarSugerencias: un <option> por nombre dentro del <datalist>
 function pintarSugerencias(nombres) {
   const opciones = [...nombres].sort().map(nombre => {
     const opcion = document.createElement("option");
@@ -600,9 +522,7 @@ function pintarSugerencias(nombres) {
   sugerencias.replaceChildren(...opciones);
 }
 
-/* guardarReciente(texto)
-   Guarda la búsqueda al principio de la lista, sin repetir (da igual
-   mayúsculas o minúsculas) y como mucho MAX_RECIENTES. */
+// guardarReciente: unshift la pone la primera, sin repetir y como mucho 5
 function guardarReciente(texto) {
   const recientes = leerLista(CLAVE_RECIENTES)
     .filter(anterior => anterior.toLowerCase() !== texto.toLowerCase());
@@ -611,8 +531,7 @@ function guardarReciente(texto) {
   pintarRecientes();
 }
 
-/* pintarRecientes()
-   Un botón por búsqueda reciente: al pulsarlo se repite la búsqueda. */
+// pintarRecientes: un botón por búsqueda reciente que la repite al pulsarlo
 function pintarRecientes() {
   const recientes = leerLista(CLAVE_RECIENTES);
   zonaRecientes.hidden = recientes.length === 0;
@@ -625,7 +544,7 @@ function pintarRecientes() {
   }));
 }
 
-// localStorage solo guarda texto: leo el JSON y, si falta o está mal, devuelvo []
+// leerLista: JSON.parse del localStorage; si falta o está roto, devuelvo []
 function leerLista(clave) {
   try {
     const valor = JSON.parse(localStorage.getItem(clave));
@@ -639,11 +558,8 @@ function leerLista(clave) {
    AYUDANTES: crear elementos y convertir datos
    ================================================================== */
 
-// Añade una pareja <dt>/<dd> a una lista, pero SOLO si la API trae el dato.
-// Muchos campos llegan a null (la fecha de nacimiento falta en 2 de cada 3
-// luchadores, incluidos todos los del ranking), así que en vez de llenar la
-// tarjeta de filas vacías, cada luchador muestra lo que la API tiene de él.
-// Ojo: el 0 sí es un dato válido (0 derrotas), por eso no uso un simple "if (!valor)".
+// añadirDato: mete un <dt>/<dd> solo si la API trae el dato. No uso
+// "if (!valor)" porque el 0 sí vale (0 derrotas)
 function añadirDato(lista, etiqueta, valor) {
   if (valor === null || valor === undefined || valor === "") return;
   const grupo = document.createElement("div");
@@ -654,7 +570,7 @@ function añadirDato(lista, etiqueta, valor) {
   lista.append(grupo);
 }
 
-// "Women's Flyweight" → "Peso mosca femenino". Si no conozco la categoría, la dejo en inglés.
+// traducirCategoria: "Women's Flyweight" → "Peso mosca femenino"
 function traducirCategoria(categoria) {
   if (!categoria) return null;
   const esFemenina = categoria.startsWith("Women's ");
@@ -663,9 +579,8 @@ function traducirCategoria(categoria) {
   return esFemenina ? traducida + " femenino" : traducida;
 }
 
-// La API trae "age", pero se queda congelado en la fecha de su última
-// actualización (salía 36 años para alguien nacido en 1985). Por eso calculo
-// la edad desde birth_date, que no cambia.
+// calcularEdad: el "age" de la API está desfasado, así que la calculo con
+// new Date() desde la fecha de nacimiento
 function calcularEdad(fechaNacimiento) {
   if (!fechaNacimiento) return null;
   const nacimiento = new Date(fechaNacimiento);
@@ -682,14 +597,12 @@ function calcularEdad(fechaNacimiento) {
    EVENTOS E INICIO
    ================================================================== */
 
-/* buscarPorNombre(texto)
-   Cada búsqueda es una petición nueva a /fighters?search=...
-   La usan el formulario, las sugerencias y los botones de recientes. */
+/* buscarPorNombre: la usan el formulario, las sugerencias y los recientes.
+   trim() quita los espacios de los lados. */
 function buscarPorNombre(texto) {
   const nombre = texto.trim();
 
-  // Valido antes de pedir: con menos de 3 letras la API no busca y se
-  // gastaría una de las 100 peticiones diarias para nada.
+  // Valido antes de pedir: con menos de 3 letras la API no busca
   if (nombre.length < 3) {
     mostrarEstado("Escribe al menos 3 letras para buscar.", true);
     return;
@@ -700,15 +613,14 @@ function buscarPorNombre(texto) {
   cargarLuchadores({ search: nombre }, "que coinciden con «" + nombre + "»");
 }
 
+// Evento submit del formulario
 formulario.addEventListener("submit", evento => {
-  evento.preventDefault(); // sin esto el formulario recargaría la página
+  evento.preventDefault(); // preventDefault: que no recargue la página
   buscarPorNombre(campoBusqueda.value);
 });
 
-// Al elegir una sugerencia del <datalist>, busco directamente sin tener que
-// pulsar "Buscar". El navegador lo avisa con un evento "input" cuyo
-// inputType es "insertReplacementText" (o sin inputType en algunos navegadores);
-// al teclear normal es "insertText", y entonces no hago nada.
+// Evento input: si se elige una sugerencia (inputType
+// "insertReplacementText"), busco sin tener que pulsar "Buscar"
 campoBusqueda.addEventListener("input", evento => {
   const eligioSugerencia = !evento.inputType || evento.inputType === "insertReplacementText";
   const valor = campoBusqueda.value;
@@ -717,47 +629,43 @@ campoBusqueda.addEventListener("input", evento => {
   }
 });
 
+// Borrar recientes: removeItem quita esa clave del localStorage
 document.getElementById("borrar-recientes").addEventListener("click", () => {
   localStorage.removeItem(CLAVE_RECIENTES);
   pintarRecientes();
 });
 
-// Alternar entre "solo ranking" y "todos": tampoco pide nada, usa la lista ya descargada
+// Cambiar entre "solo ranking" y "todos" (sin pedir nada)
 botonVerTodos.addEventListener("click", () => {
   soloRanking = !soloRanking;
   aplicarVista();
 });
 
-// Paginación: no pide nada, solo cambia la página del array ya descargado
+// Paginación (sin pedir nada)
 botonAnterior.addEventListener("click", () => cambiarPagina(-1));
 botonSiguiente.addEventListener("click", () => cambiarPagina(1));
 
+// scrollIntoView sube suave hasta el principio de la lista
 function cambiarPagina(salto) {
   paginaActual += salto;
   pintarPagina();
   document.getElementById("luchadores").scrollIntoView({ behavior: "smooth" });
 }
 
-// Cerrar la ficha con el botón (Escape ya lo cierra el propio <dialog>)
-// o pulsando fuera de ella (el clic cae en el propio <dialog>, no en su contenido)
+// Cierro la ficha con el botón o pulsando fuera (evento.target es el
+// propio <dialog>). Con Escape la cierra el navegador
 document.getElementById("detalle-cerrar").addEventListener("click", () => detalle.close());
 detalle.addEventListener("click", evento => {
   if (evento.target === detalle) detalle.close();
 });
 
-/* iniciar()
-   Al abrir la página hacen falta dos cosas que no dependen una de otra: las
-   categorías para el filtro y una primera lista de luchadores. Con
-   Promise.all las dos peticiones salen a la vez en lugar de esperar a que
-   termine la primera. Cada función maneja sus propios errores, así que si
-   falla una la otra se muestra igualmente.
-   La primera lista es la última búsqueda guardada en localStorage o, si no
-   hay ninguna, el peso pesado. */
+/* iniciar: al entrar pido a la vez (Promise.all) las categorías y la
+   primera lista: la última búsqueda guardada o, si no hay, el peso pesado. */
 async function iniciar() {
   let busqueda = { category: CATEGORIA_INICIAL };
   try {
     const guardada = JSON.parse(localStorage.getItem(CLAVE_STORAGE));
-    // Una categoría guardada de antes que ya no es división oficial no vale
+    // includes comprueba que la categoría guardada sigue siendo oficial
     if (guardada && (guardada.search || DIVISIONES_UFC.includes(guardada.category))) busqueda = guardada;
   } catch {
     // Si lo guardado está corrupto, uso la búsqueda por defecto
@@ -771,7 +679,7 @@ async function iniciar() {
     descripcion = "en " + traducirCategoria(busqueda.category).toLowerCase();
   }
 
-  // Lo guardado de otras visitas (no hace falta pedir nada)
+  // Lo guardado de otras visitas (sin peticiones)
   pintarSugerencias(leerLista(CLAVE_NOMBRES));
   pintarRecientes();
 
@@ -781,4 +689,5 @@ async function iniciar() {
   ]);
 }
 
+// Arranco la página
 iniciar();

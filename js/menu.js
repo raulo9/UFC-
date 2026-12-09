@@ -1,19 +1,11 @@
-/* js/menu.js — Menú hamburguesa para móvil y tablet (todas las páginas)
-   ------------------------------------------------------------------
-   En pantallas de menos de 800 px los cinco enlaces no caben en la barra,
-   así que se esconden detrás de un botón de tres rayas que los despliega.
-
-   Cómo funciona:
-     1. Al cargar, añado la clase "con-menu" a la navegación. El CSS solo
-        esconde los enlaces si existe esa clase: si el JS fallara, los enlaces
-        seguirían visibles en la barra (no se queda nadie sin menú).
-     2. El botón cambia aria-expanded entre "true" y "false". El CSS mira ese
-        atributo para desplegar el menú y convertir las rayas en una X, y el
-        lector de pantalla anuncia si está abierto o cerrado.
-     3. El menú se cierra con Escape (y el foco vuelve al botón), al pulsar
-        fuera, al elegir un enlace o al ensanchar la ventana a escritorio.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí.
-   ------------------------------------------------------------------ */
+/* js/menu.js — Menú hamburguesa para móvil y tablet (menos de 800 px)
+   - Al cargar pongo la clase "con-menu". El CSS solo esconde los enlaces si
+     existe, así que si el JS fallara el menú seguiría visible.
+   - El botón cambia aria-expanded ("true"/"false"). El CSS lo usa para
+     abrir el menú y hacer la X, y el lector de pantalla dice si está abierto.
+   - Se cierra con Escape, al pulsar fuera, al elegir un enlace o al pasar a
+     escritorio.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
 "use strict";
 
@@ -21,11 +13,10 @@ const navegacion = document.querySelector(".navegacion");
 const botonMenu = document.querySelector(".boton-menu");
 const menu = document.getElementById("menu-principal");
 
-// Ancho a partir del cual vuelven los enlaces en fila (igual que en el CSS)
+// matchMedia me avisa cuando la pantalla cruza los 800 px (igual que el CSS)
 const ESCRITORIO = window.matchMedia("(min-width: 800px)");
 
-/* Abre o cierra el menú. Actualiza aria-expanded y el texto del botón
-   para que el lector de pantalla diga lo que va a hacer */
+// Abro o cierro el menú y cambio el texto del botón para el lector de pantalla
 function cambiarMenu(abrir) {
   botonMenu.setAttribute("aria-expanded", String(abrir));
   botonMenu.setAttribute("aria-label", abrir ? "Cerrar menú" : "Abrir menú");
@@ -40,7 +31,7 @@ if (navegacion && botonMenu && menu) {
 
   botonMenu.addEventListener("click", () => cambiarMenu(!menuAbierto()));
 
-  // Escape cierra y devuelve el foco al botón (para no perderse con teclado)
+  // Escape lo cierra y devuelvo el foco al botón para no perderse con el teclado
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && menuAbierto()) {
       cambiarMenu(false);
@@ -48,16 +39,16 @@ if (navegacion && botonMenu && menu) {
     }
   });
 
-  // Un clic fuera de la barra cierra el menú
+  // Clic fuera de la barra: contains() mira si el clic fue dentro de ella
   document.addEventListener("click", (evento) => {
     if (menuAbierto() && !navegacion.contains(evento.target)) cambiarMenu(false);
   });
 
-  // Al elegir un enlace se cierra (útil si el enlace es de la misma página)
+  // Al elegir un enlace lo cierro. closest("a") mira si se pulsó un enlace
   menu.addEventListener("click", (evento) => {
     if (evento.target.closest("a")) cambiarMenu(false);
   });
 
-  // Si se gira la tablet o se ensancha la ventana, el menú no se queda abierto
+  // Si se gira la tablet o se ensancha la ventana, lo cierro
   ESCRITORIO.addEventListener("change", () => cambiarMenu(false));
 }

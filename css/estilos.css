@@ -1,11 +1,7 @@
-/* css/estilos.css — Hoja común de toda la web: buscador (index.html), Hall of Fame
-   (leyendas.html), arenas (arenas.html), mejores peleas (peleas.html) y documento
-   de diseño (diseno.html)
-   Diseño "mobile first": las reglas base son para móvil (360 px) y las @media
-   del final añaden columnas cuando hay más espacio.
-   Partes de esta hoja (menú hamburguesa, tarjetas de arenas y peleas, cromos,
-   banderas y pie) están escritas con ayuda de una IA (Claude) y revisadas
-   y adaptadas por mí. */
+/* css/estilos.css — La hoja de estilos de toda la web.
+   Mobile first: lo de base es para móvil y con @media (min-width) añado
+   columnas en tablet y ordenador. Uso variables (--nombre) para colores.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
 /* ---------- Variables de color y tipografía ---------- */
 :root {
@@ -17,8 +13,7 @@
   --rojo: #d20a0a;         /* rojo de marca: fondos y bordes */
   --rojo-texto: #ff5c5c;   /* rojo más claro para TEXTO: el rojo de marca no llega a 4.5:1 sobre negro */
   --dorado: #d4af37;       /* campeones */
-  /* Oswald en toda la web: es la fuente libre más parecida a la de la UFC
-     (la oficial, "UFC Sans", es de pago). Títulos en 500/700 y texto en 400 */
+  /* Oswald (Google Fonts) en toda la web: la más parecida a la de la UFC */
   --fuente-titulos: "Oswald", Impact, sans-serif;
   --fuente-texto: "Oswald", "Arial Narrow", Arial, sans-serif;
 }
@@ -50,11 +45,8 @@ dd {
   display: none !important;
 }
 
-/* Fondo de toda la web: el octágono (img/fondo-octogono.jpg, 1920x1080).
-   Encima va un degradado negro semitransparente para que el texto se lea
-   bien. "fixed" deja el octágono quieto mientras se hace scroll, y "cover"
-   lo adapta a cualquier pantalla. El color de detrás es por si la imagen
-   tarda en cargar */
+/* Fondo: el octágono con un degradado negro encima para leer bien.
+   fixed lo deja quieto al hacer scroll y cover lo ajusta a la pantalla */
 body {
   background:
     linear-gradient(rgba(13, 13, 13, 0.72), rgba(13, 13, 13, 0.88)),
@@ -70,9 +62,7 @@ body {
   flex-direction: column; /* el pie siempre queda abajo */
 }
 
-/* El contenido ocupa al menos toda la pantalla. Las tarjetas las pinta el
-   JavaScript después de cargar: sin esto, el pie se veía un momento arriba
-   y luego saltaba hacia abajo (Lighthouse lo marcaba como "layout shift") */
+/* min-height: 100vh (una pantalla) para que el pie no salte al pintar el JS */
 main {
   min-height: 100vh;
 }
@@ -95,8 +85,7 @@ a {
 }
 
 /* ---------- Cabecera y navegación ---------- */
-/* Barra un poco transparente: se intuye la página al hacer scroll por
-   detrás, y el desenfoque (backdrop-filter) mantiene legibles los enlaces */
+/* Barra semitransparente; backdrop-filter desenfoca lo de detrás */
 .cabecera {
   background: rgba(13, 13, 13, 0.8);
   -webkit-backdrop-filter: blur(8px);
@@ -118,8 +107,7 @@ a {
   margin: 0 auto;
 }
 
-/* Logo de la UFC (PNG con fondo transparente). La altura manda y el ancho
-   sale solo (width: auto) para no deformarlo */
+/* Logo: fijo la altura y width: auto para no deformarlo */
 .logo {
   display: block;
   flex-shrink: 0;
@@ -174,9 +162,8 @@ a {
   color: var(--rojo-texto);
 }
 
-/* ---------- Menú hamburguesa (móvil y tablet, menos de 800 px) ----------
-   js/menu.js pone la clase "con-menu" en la navegación. Sin ella (si el JS
-   no carga) el botón no se ve y los enlaces siguen en la barra como antes */
+/* ---------- Menú hamburguesa (menos de 800 px) ----------
+   Solo sale si menu.js pone la clase con-menu: sin JS el menú se ve normal */
 .boton-menu {
   display: none;
 }
@@ -196,8 +183,7 @@ a {
     color: var(--blanco); /* las rayas usan currentColor */
   }
 
-  /* Tres rayas finas: la del medio es el span y las otras dos sus
-     ::before y ::after, colocadas 7 px por encima y por debajo */
+  /* Tres rayas: el span y sus ::before y ::after */
   .hamburguesa,
   .hamburguesa::before,
   .hamburguesa::after {
@@ -245,9 +231,8 @@ a {
     background: var(--rojo-texto);
   }
 
-  /* El menú cuelga justo debajo de la barra, a todo lo ancho, con un enlace
-     por línea. Cerrado está oculto con visibility: así tampoco se puede
-     llegar a sus enlaces con el tabulador */
+  /* El menú cuelga bajo la barra. Cerrado va con visibility: hidden, así
+     el tabulador tampoco llega a sus enlaces */
   .con-menu .enlaces {
     position: absolute;
     top: 100%;
@@ -285,8 +270,7 @@ a {
     padding: 0.8rem 0.25rem;
   }
 
-  /* En el menú desplegado la página actual se marca con una raya roja a la
-     izquierda en vez del subrayado */
+  /* En el menú la página actual lleva una raya roja a la izquierda */
   .con-menu .enlaces a[aria-current="page"] {
     border-bottom: 0;
     border-left: 3px solid var(--rojo);
@@ -334,9 +318,7 @@ a {
 }
 
 /* ---------- Portada del index ----------
-   Bloque de entrada: título grande en mayúsculas con una palabra en rojo,
-   dos botones y una fila de cifras. Mobile first: en móvil todo centrado
-   y apilado; desde 800 px el título crece y las cifras van en una fila */
+   Título, dos botones y cifras. En móvil centrado y desde 800 px más grande */
 .portada {
   width: 100%;
   max-width: 1200px;
@@ -377,8 +359,7 @@ a {
   margin-top: 1.5rem;
 }
 
-/* Los dos botones son enlaces: el principal relleno en rojo y el otro con
-   borde. Mínimo 44 px de alto para tocarlos bien con el dedo */
+/* Botones: uno relleno y otro con borde. Mínimo 44 px para el dedo */
 .portada-boton,
 .portada-boton-borde {
   display: inline-flex;
@@ -417,9 +398,8 @@ a {
   transform: translateY(-2px);
 }
 
-/* Cifras: 2 x 2 en móvil y 4 en fila desde 600 px. El número (dd) va
-   grande arriba y la etiqueta (dt) pequeña debajo: con flex y "order" lo
-   cambio de orden sin tocar el HTML, que sigue siendo dt + dd */
+/* Cifras: 2 x 2 en móvil y 4 en fila desde 600 px. Con flex y order
+   pongo el número (dd) encima de la etiqueta (dt) sin tocar el HTML */
 .portada-cifras {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -454,9 +434,8 @@ a {
   line-height: 1.1;
 }
 
-/* Accesos a las otras páginas: tarjetas con foto que son enlaces. En móvil
-   van apiladas y bajitas (foto a un lado, texto al otro) para no empujar
-   demasiado el buscador; desde 800 px son tres columnas con la foto arriba */
+/* Accesos a las otras páginas: en móvil foto al lado y texto, y desde
+   800 px tres columnas con la foto arriba */
 .explora {
   width: 100%;
   max-width: 1200px;
@@ -572,9 +551,8 @@ a {
   }
 }
 
-/* Al pulsar "Buscar luchador" la página baja suave hasta el buscador
-   (solo si el sistema no pide reducir movimiento). scroll-margin evita
-   que la barra fija tape el título de la sección */
+/* scroll-behavior: smooth baja suave al buscador; scroll-margin evita
+   que la barra fija tape el título */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -793,10 +771,8 @@ button:disabled {
 }
 
 /* ---------- Tarjeta de luchador ----------
-   Mismo estilo que las tarjetas de Arenas y Peleas: borde fino gris, una
-   franja de color arriba (rojo; dorado si es el campeón), la foto pegada a
-   los bordes y un botón de contorno en vez de uno rojo macizo, para que con
-   12 tarjetas no haya 12 bloques rojos compitiendo con las fotos. */
+   Como las de Arenas y Peleas: franja de color arriba (dorada si es
+   campeón), foto pegada a los bordes y botón de contorno */
 .cromo {
   --tono: var(--rojo);
   background: #161616;
@@ -854,8 +830,7 @@ button:disabled {
   margin-right: auto;
 }
 
-/* Campeón: franja, insignia y nombre dorados (insignia con texto negro,
-   contraste 9:1) y un fondo con un toque dorado, como las arenas icónicas */
+/* Campeón: todo en dorado */
 .cromo.campeon {
   --tono: var(--dorado);
   border-color: rgba(212, 175, 55, 0.35);
@@ -872,9 +847,8 @@ button:disabled {
   color: var(--dorado);
 }
 
-/* Las fotos de la API tienen fondo blanco y son apaisadas (4:3):
-   contain las muestra enteras, sin recortar la cabeza. Van pegadas a los
-   bordes de la tarjeta (margen negativo igual al padding), como en Arenas */
+/* Fotos de la API: object-fit: contain las enseña enteras. El margen
+   negativo las pega a los bordes de la tarjeta */
 .cromo-foto {
   display: block;
   width: calc(100% + 2.2rem);
@@ -925,8 +899,7 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-/* Botón de contorno: se rellena de rojo (o de dorado en el campeón) al
-   pasar el ratón o al llegar con el teclado */
+/* Botón de contorno: se rellena con :hover y :focus-visible */
 .cromo-boton {
   margin-top: auto; /* el botón siempre al fondo, aunque las tarjetas midan distinto */
   background: transparent;
@@ -1068,8 +1041,7 @@ button:disabled {
 }
 
 /* Álbum: tantas columnas como quepan de 240 px; los cromos centrados en su celda */
-/* Mientras el JS no pinta los cromos, cada álbum vacío ocupa una pantalla:
-   así el álbum de abajo no se ve un instante y luego salta */
+/* Álbum vacío = una pantalla de alto, para que nada salte al pintar el JS */
 .album:empty {
   min-height: 100vh;
 }
@@ -1082,13 +1054,8 @@ button:disabled {
 }
 
 /* --- El cromo ---
-   Dos decoraciones de Hall of Fame, cada una con su metal:
-     - En activo: platino (plata), fondo frío y cinta plateada «● En activo».
-     - Retirados: oro, fondo cálido y cinta dorada «★ Hall of Fame».
-   El metal se guarda en variables (--marco, --brillo-oro, --fondo-...) y
-   cada grupo solo cambia esas variables: el resto del CSS es el mismo.
-   Tamaño FIJO de carta (5:7) para todos: da igual la foto o lo que haya en
-   el reverso, todos miden lo mismo y el álbum no se descuadra. */
+   Platino para los de en activo y oro para el Hall of Fame. Cada grupo solo
+   cambia unas variables (--marco...). Tamaño fijo (aspect-ratio 5:7). */
 .coleccionable {
   /* En activo: platino */
   --marco: #c3c7cf;
@@ -1163,8 +1130,7 @@ button:disabled {
 
 /* --- Cara delantera --- */
 
-/* Cinta de arriba: número y rareza sobre una franja de metal (oro o
-   platino). Es la "decoración" que distingue a cada grupo */
+/* Cinta de arriba: número y rareza sobre la franja de metal */
 .carta-cabecera {
   display: flex;
   justify-content: space-between;
@@ -1179,8 +1145,7 @@ button:disabled {
   color: #111;
 }
 
-/* Ventana de la foto: ocupa el alto que sobra (flex: 1). La foto se ve
-   limpia: nada se le pone encima */
+/* Ventana de la foto: flex: 1 hace que ocupe el alto que sobra */
 .ventana {
   position: relative;
   flex: 1;
@@ -1191,8 +1156,7 @@ button:disabled {
   background: #0d0d0d;
 }
 
-/* La foto va con absolute dentro de la ventana: su tamaño depende solo del
-   hueco de la ventana y nunca empuja al resto del cromo */
+/* position: absolute para que la foto no empuje al resto del cromo */
 .cromo-arte {
   position: absolute;
   inset: 0;
@@ -1212,9 +1176,8 @@ button:disabled {
   object-position: center bottom;
 }
 
-/* Nombre en una sola línea: todos los cromos tienen la misma estructura.
-   Es una fila flex: el texto a la izquierda y la bandera a la derecha. Si el
-   nombre no cabe, se recorta el texto (con "…") pero nunca la bandera. */
+/* Nombre en una línea (flex): text-overflow pone "…" si no cabe,
+   pero la bandera no se corta nunca */
 .carta-nombre {
   margin-top: 0.25rem;
   display: flex;
@@ -1256,8 +1219,7 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
-/* Categoría de peso: burbuja plateada con la fuente de títulos (Oswald, la
-   de estilo UFC). Igual en todos los cromos */
+/* Categoría de peso: burbuja plateada */
 .cromo-tipo {
   padding: 0.1rem 0.65rem;
   border: 1px solid #8e939c;
@@ -1282,8 +1244,7 @@ button:disabled {
   overflow: hidden;
 }
 
-/* Pie: texto a la izquierda y botón redondo de girar a la derecha.
-   margin-top: auto lo pega siempre abajo del todo */
+/* Pie: margin-top: auto lo pega abajo del todo */
 .carta-pie {
   margin-top: auto;
   display: flex;
@@ -1297,9 +1258,7 @@ button:disabled {
   color: var(--gris-texto);
 }
 
-/* Botón del puño: "¡Golpea!" para girar el cromo de un golpe. Es lo único
-   que gira el cromo. Lleva el color del metal (oro o plata), nunca el rojo
-   de los botones normales */
+/* Botón del puño: el único que gira el cromo, con el color del metal */
 .coleccionable .boton-girar {
   flex-shrink: 0;
   display: inline-flex;
@@ -1328,9 +1287,7 @@ button:disabled {
   outline-color: var(--marco);
 }
 
-/* El puño es img/puno.png (negro con fondo transparente). Con filter le
-   cambio el color: invert lo pasa a blanco y sepia + saturate lo doran.
-   Al pasar el ratón el botón se rellena de metal y el puño vuelve a negro */
+/* Con filter cambio el color del puño (invert, sepia, saturate) */
 .puno {
   display: inline-block;
   height: 1.05rem;
@@ -1353,11 +1310,8 @@ button:disabled {
   transform: translateX(3px) rotate(15deg);
 }
 
-/* El golpe (clase "golpe", la pone leyendas.js al pulsar):
-     - el puño sale disparado hacia el cromo y vuelve;
-     - el cromo se sacude como si hubiera recibido el impacto.
-   La sacudida usa las propiedades translate y rotate, que se suman al
-   transform del giro sin pisarlo. */
+/* El golpe: @keyframes para el puñetazo y la sacudida del cromo.
+     translate y rotate sueltos se suman al transform del giro */
 .coleccionable.golpe .puno {
   animation: punetazo 0.35s ease-out;
 }
@@ -1397,8 +1351,7 @@ button:disabled {
   border-bottom: 1px solid var(--marco);
 }
 
-/* El cuerpo ocupa el hueco que queda; si algún texto fuera muy largo, hace
-   scroll DENTRO del cromo en vez de estirarlo */
+/* overflow-y: auto: si sobra texto, hace scroll dentro del cromo */
 .reverso-cuerpo {
   flex: 1;
   min-height: 0;
@@ -1498,9 +1451,8 @@ button:disabled {
   gap: 0.25rem 1rem;
 }
 
-/* Cada párrafo del pie ocupa su línea, menos el último (autor y enlace al
-   documento): ese comparte fila con los enlaces, que van a su derecha.
-   Si no caben (móvil), los enlaces bajan solos a la línea siguiente */
+/* El último párrafo del pie comparte fila con los enlaces (flex-wrap:
+   si no caben, bajan solos) */
 .pie > p {
   flex-basis: 100%;
 }
@@ -1509,8 +1461,7 @@ button:disabled {
   flex-basis: auto;
 }
 
-/* Enlaces a LinkedIn, portfolio y GitHub. El icono es SVG en línea
-   (aria-hidden): el lector de pantalla solo lee el texto del enlace */
+/* Enlaces a LinkedIn, portfolio y GitHub. El icono SVG lleva aria-hidden */
 .pie-redes ul {
   list-style: none;
   margin: 0;
@@ -1675,8 +1626,7 @@ button:disabled {
     gap: 1.5rem;
   }
 
-  /* El ranking completo (16 luchadores) va en 4 columnas para que no quede
-     una tarjeta suelta: lo decide main.js con data-columnas */
+  /* 16 luchadores: 4 columnas (lo decide main.js con data-columnas) */
   .rejilla[data-columnas="4"] {
     grid-template-columns: repeat(4, 1fr);
   }
@@ -1689,9 +1639,7 @@ button:disabled {
 /* Quien tiene activado "reducir movimiento" en su sistema no ve animaciones */
 /* ---------- Arenas míticas (arenas.html) ---------- */
 
-/* El Bernabéu va al final y en pequeño: nunca ha acogido a la UFC, así que
-   es una nota sobre el futuro, no una arena de la historia. Tarjeta
-   sobria: foto pequeña a un lado y el texto al otro (en móvil, apiladas) */
+/* El Bernabéu, al final y en pequeño: nunca ha acogido a la UFC */
 .bernabeu {
   width: calc(100% - 2rem); /* deja 1rem a cada lado en móvil */
   max-width: 1200px;
@@ -1745,8 +1693,7 @@ button:disabled {
   color: var(--blanco);
 }
 
-/* Comparación de público con barras finas. El ancho de cada barra viene de
-   la variable --ancho que lleva el propio elemento en el HTML */
+/* Barras de público: el ancho sale de la variable --ancho del HTML */
 .bernabeu-cifras {
   display: grid;
   gap: 0.6rem;
@@ -1791,8 +1738,7 @@ button:disabled {
   font-size: 0.85rem;
   color: var(--gris-texto);
   margin-bottom: 1rem;
-  /* Empieza vacío y lo rellena el JS: le reservo una línea para que, al
-     escribirse, no empuje hacia abajo las tarjetas (salto de diseño) */
+  /* Reservo una línea (min-height) para que no salte al escribirse */
   min-height: 1.55em;
 }
 
@@ -1847,19 +1793,14 @@ button:disabled {
   border-bottom: 1px solid #2c2c2c;
 }
 
-/* Icónicas: una debajo de otra, a todo el ancho.
-   Son <ol> (el orden importa), así que quito el margen que el navegador pone
-   a las listas numeradas: si no, las tarjetas salían desplazadas 40 px.
-   (No lo quito a todos los <ol>: diseno.html tiene una lista numerada normal) */
+/* Icónicas: es un <ol>, así que le quito el padding de la lista */
 .lista-iconicas,
 .lista-arenas {
   margin: 0;
   padding: 0;
 }
 
-/* Igual que el álbum de cromos: mientras está vacía (antes de que el JS
-   pinte las tarjetas) ocupa una pantalla, para que lo de debajo (el
-   Bernabéu, el resto de arenas) no se vea un momento y luego salte */
+/* Vacía ocupa una pantalla para que lo de abajo no salte al pintar el JS */
 .lista-iconicas:empty {
   min-height: 100vh;
 }
@@ -1870,9 +1811,8 @@ button:disabled {
   gap: 1.5rem;
 }
 
-/* Resto: rejilla de tarjetas iguales. En móvil 1 columna y en tableta 2.
-   En pantalla grande, las columnas las decide arenas.js (data-columnas)
-   según cuántas tarjetas hay, para que todas las filas queden completas */
+/* Resto: rejilla (grid). Las columnas en grande las decide arenas.js
+   con data-columnas para que no queden huecos */
 .lista-arenas {
   list-style: none;
   display: grid;
@@ -1917,9 +1857,7 @@ button:disabled {
   transition: transform 0.2s, border-color 0.2s;
 }
 
-/* Foto de la arena: pegada a los bordes de la tarjeta (margen negativo igual
-   al padding) y siempre con la misma proporción, para que todas las
-   tarjetas empiecen igual aunque las fotos sean distintas */
+/* Foto: pegada a los bordes y con aspect-ratio fijo */
 .arena-foto {
   display: block;
   width: calc(100% + 2.2rem);
@@ -2027,9 +1965,8 @@ button:disabled {
   color: #d6d6d6;
 }
 
-/* --- Arenas icónicas: tarjeta grande a todo el ancho ---
-   En móvil: foto arriba y texto debajo. Desde 800 px: foto a un lado y
-   texto al otro (la clase "invertida" cambia el lado, alternando) */
+/* --- Arena icónica: tarjeta grande ---
+   En móvil foto arriba; desde 800 px a un lado ("invertida" la cambia) */
 .arena.iconica {
   display: grid;
   padding: 0;
@@ -2043,8 +1980,7 @@ button:disabled {
   border-color: var(--dorado);
 }
 
-/* Arena normal enseñada en grande (cuando un filtro deja una sola debajo de
-   las icónicas): mismo formato, pero con los colores de una tarjeta normal */
+/* Arena normal en grande: mismo formato, colores de tarjeta normal */
 .arena.iconica.sin-sello {
   border: 1px solid #2c2c2c;
   border-top: 3px solid var(--tono);
@@ -2055,9 +1991,7 @@ button:disabled {
   border-color: var(--tono);
 }
 
-/* Tiene menos texto que una icónica (un párrafo y una casilla): sin el alto
-   mínimo de 420px, la tarjeta mide lo que su texto y no sobra hueco. La
-   casilla única no se estira a todo el ancho. */
+/* Sin el min-height de las icónicas: mide lo que su texto */
 .arena.iconica.sin-sello {
   min-height: 0;
 }
@@ -2066,8 +2000,7 @@ button:disabled {
   grid-template-columns: minmax(0, 220px);
 }
 
-/* La rejilla del resto, cuando lleva esa tarjeta grande: una sola columna a
-   todo el ancho, como la lista de las icónicas */
+/* Con esa tarjeta grande, la rejilla pasa a una columna */
 .lista-arenas[data-columnas="grande"] {
   grid-template-columns: 1fr;
 }
@@ -2091,10 +2024,8 @@ button:disabled {
     min-height: 420px;
   }
 
-  /* La foto ocupa todo el alto de la tarjeta, pero sin decidirlo ella: con
-     height 0 no aporta altura a la fila, y min-height 100% la estira hasta
-     el alto que marca el texto. Así una foto vertical (Madison Square Garden,
-     Marvel Stadium) no hace la tarjeta más alta que las demás. */
+  /* height: 0 + min-height: 100%: la foto se estira al alto del texto
+     pero no lo decide ella */
   .arena.iconica .arena-foto {
     height: 0;
     min-height: 100%;
@@ -2167,13 +2098,10 @@ button:disabled {
 
 
 /* ---------- Mejores peleas (peleas.html) ----------
-   Reutiliza de Arenas el filtro (.filtro-arenas, .boton-filtro), los bloques
-   (.bloque-arenas, .subseccion-titulo), las rejillas (.lista-iconicas,
-   .lista-arenas con data-columnas) y las casillas de datos (.iconica-detalle,
-   .iconica-datos). Aquí solo van los estilos propios de las tarjetas de pelea. */
+   Reutilizo el filtro, los bloques y las rejillas de Arenas; aquí van
+   solo los estilos de las tarjetas de pelea */
 
-/* Texto solo para lectores de pantalla: no se ve, pero se lee
-   (el "Puesto 4:" del título, porque el número grande es decorativo) */
+/* solo-lectores: no se ve, pero el lector de pantalla lo lee */
 .solo-lectores {
   position: absolute;
   width: 1px;
@@ -2209,9 +2137,7 @@ button:disabled {
   padding: 1.1rem;
 }
 
-/* Cartel dibujado: puesto en grande y los dos apellidos enfrentados con
-   los colores de las esquinas del octágono (rojo y azul). Ocupa todo el
-   ancho de la tarjeta, que no tiene padding (lo lleva .pelea-texto) */
+/* Cartel dibujado: puesto y apellidos en rojo y azul (las esquinas) */
 .pelea-cartel {
   display: grid;
   max-width: none; /* la regla general img { max-width: 100% } no lo dejaría llegar a los bordes */
@@ -2334,9 +2260,8 @@ button:disabled {
   color: #d6d6d6;
 }
 
-/* --- Podio: tarjeta grande con oro, plata o bronce ---
-   En móvil: cartel arriba y texto debajo. Desde 800 px: cartel a un lado y
-   texto al otro (la clase "invertida" lo cambia de lado, alternando) */
+/* --- Podio: oro, plata o bronce ---
+   En móvil cartel arriba; desde 800 px a un lado ("invertida" lo cambia) */
 .pelea.podio {
   --tono: var(--dorado);
   display: grid;
@@ -2355,8 +2280,7 @@ button:disabled {
   --tono: #cd7f32; /* bronce */
 }
 
-/* Pelea del 4 al 10 enseñada en grande (al filtrar por época todas salen
-   así): mismo formato y tamaño que el podio, pero en rojo y sin medalla */
+/* Pelea del 4 al 10 en grande: como el podio, en rojo y sin medalla */
 .pelea.podio.sin-medalla {
   --tono: var(--rojo);
   border: 1px solid #2c2c2c;
@@ -2365,17 +2289,14 @@ button:disabled {
 }
 
 @media (min-width: 800px) {
-  /* La foto no decide el alto (sus width/height son de un cartel vertical):
-     se estira hasta el alto que marca el texto, como en el podio */
+  /* La foto se estira al alto del texto, como en el podio */
   .pelea.podio.sin-medalla .pelea-cartel {
     height: 0;
     min-height: 100%;
   }
 }
 
-/* --- Tarjeta destacada de la rejilla (la primera, cuando así las demás
-   llenan filas de 3): ocupa la fila entera. Desde 800 px, cartel a la
-   izquierda y texto a la derecha, como un podio pequeño --- */
+/* --- Tarjeta destacada: ocupa la fila entera --- */
 .lista-arenas .pelea.destacada {
   grid-column: 1 / -1;
 }
@@ -2386,8 +2307,7 @@ button:disabled {
     grid-template-columns: minmax(0, 380px) 1fr;
   }
 
-  /* 4:3 y no la altura del cartel: un cartel vertical hacía la tarjeta
-     el doble de alta que su texto. height: 100% lo estira si el texto es más alto */
+  /* aspect-ratio 4:3 para que no sea el doble de alta que su texto */
   .pelea.destacada .pelea-cartel {
     height: 100%;
     aspect-ratio: 4 / 3;
@@ -2484,11 +2404,8 @@ button:disabled {
   animation: aparecer-king 0.3s ease-out;
 }
 
-/* McGregor: centrado abajo, detrás de las letras (z-index 0).
-   mask-image con un degradado radial: el centro se ve y los bordes se
-   funden en negro, así se pierde el fondo de la foto (público, carteles)
-   y parece que sale de la oscuridad. Con un degradado no hace falta
-   ninguna imagen de máscara */
+/* McGregor: mask-image con un degradado radial funde los bordes en negro,
+   así parece que sale de la oscuridad */
 .king-foto {
   position: absolute;
   left: 50%;

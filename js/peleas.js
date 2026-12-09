@@ -1,23 +1,17 @@
-/* js/peleas.js — Las 10 mejores peleas de la UFC (peleas.html)
-   ------------------------------------------------------------------
-   Esta página no pide nada a la API de MMA: el plan gratuito no da acceso
-   a las peleas antiguas. Los datos los he recogido de ufc.com y de prensa
-   deportiva (diciembre de 2026) y están en el array PELEAS. El orden del top
-   es una elección propia.
+/* js/peleas.js — Top 10 peleas de la UFC (peleas.html)
+   El plan gratis de la API no da peleas antiguas, así que los datos los
+   recogí yo (ufc.com y prensa) en el array PELEAS. El orden es mío.
+   1. pintarPeleas crea las tarjetas con createElement: podio (1-3) en
+      grande y del 4 al 10 en rejilla.
+   2. Los botones del filtro la vuelven a llamar con su época.
+   3. La época elegida se guarda en localStorage.
+   Uso crearTexto y columnasPara de api.js.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
-   Flujo (el mismo que arenas.js, para que las dos páginas se parezcan):
-     1. pintarPeleas("todas") crea una tarjeta por pelea con createElement.
-        El podio (puestos 1 a 3) sale en tarjetas grandes con la historia
-        completa; del 4 al 10, en una rejilla de tarjetas iguales.
-     2. Los botones del filtro vuelven a llamar a pintarPeleas con su época
-        y la lista se repinta.
-     3. La época elegida se guarda en localStorage para la próxima visita.
-   Usa de js/api.js: crearTexto y columnasPara.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí.
-   ------------------------------------------------------------------ */
-
+// Modo estricto: el navegador me avisa de errores que si no pasarían callados
 "use strict";
 
+// Clave para localStorage y nombres de las épocas del filtro
 const CLAVE_ERA = "mma-filtro-peleas";
 
 const ERAS = {
@@ -26,27 +20,14 @@ const ERAS = {
   moderna: "Era moderna"
 };
 
-/* Cada pelea:
-   - puesto: su lugar en el top (1 a 10)
-   - rojo / azul: los dos luchadores (esquina roja y esquina azul)
-   - cortos (opcional): los nombres del cartel dibujado, si no valen los
-     apellidos (Zhang Weili, o "Khabib", que es como se le conoce)
-   - titulo: cómo se conoce la pelea
-   - evento, fecha, era (clave de ERAS)
-   - recinto, ciudad y, si la arena está en arenas.html, su ancla para
-     enlazarla (arenas.html#t-mobile)
-   - enJuego: qué se disputaba; resultado: quién ganó y cómo
-   - historia: una o dos frases, para la tarjeta pequeña de la rejilla
-     (puestos 4 a 10)
-   - detalle (varios párrafos) y datos (tres cifras clave): para la tarjeta
-     grande. Las tienen todas, porque al filtrar por época todas salen en grande
-   - poster / encuadre (opcional): la foto de la pelea (de ufc.com),
-     guardada en img/peleas, y qué parte se ve (object-position).
-     encuadreGrande (opcional): otro encuadre para la tarjeta grande, donde
-     la foto se recorta más por los lados. Solo pongo poster en las
-     peleas cuyo archivo existe: así nunca se pide una imagen que no está y
-     no aparecen errores 404 en la consola. Sin poster, la tarjeta dibuja un
-     cartel propio con los apellidos (ver crearCartel). */
+/* Cada pelea es un objeto con:
+   - puesto, rojo/azul (los luchadores), titulo, evento, fecha y era
+   - cortos (opcional): nombres para el cartel si el apellido no vale
+   - recinto, ciudad y ancla (si la arena sale en arenas.html, la enlazo)
+   - enJuego y resultado
+   - historia (tarjeta pequeña), detalle y datos (tarjeta grande)
+   - poster: la foto; encuadre y encuadreGrande: qué parte se ve
+     (object-position). Sin poster, dibujo un cartel con los apellidos. */
 const PELEAS = [
   {
     puesto: 1, rojo: "Robbie Lawler", azul: "Rory MacDonald", titulo: "Lawler vs. MacDonald II",
@@ -227,6 +208,7 @@ const PELEAS = [
   }
 ];
 
+// Elementos del HTML que uso. querySelectorAll devuelve todos los botones
 const listaPodio = document.getElementById("lista-podio");
 const lista = document.getElementById("lista-peleas");
 const bloquePodio = document.getElementById("bloque-podio");
@@ -234,14 +216,9 @@ const bloqueResto = document.getElementById("bloque-resto");
 const contador = document.getElementById("contador-peleas");
 const botonesFiltro = document.querySelectorAll(".boton-filtro");
 
-/* pintarPeleas(era)
-   Vacía las dos listas y crea las tarjetas de las peleas de esa época
-   ("todas" para no filtrar), ordenadas por su puesto en el top:
-     - el podio (1 a 3), en tarjetas grandes una debajo de otra;
-     - del 4 al 10, en una rejilla de tarjetas iguales.
-   Si un bloque se queda vacío con el filtro, se oculta entero (con su título).
-   Igual que en arenas.js, data-columnas le dice a la rejilla cuántas columnas
-   usar para que no quede ninguna tarjeta suelta en la última fila. */
+/* pintarPeleas(era): pinta las peleas de esa época ("todas" = sin filtro).
+   filter se queda con las que tocan y sort las ordena por puesto.
+   replaceChildren vacía la lista y mete las tarjetas nuevas de golpe. */
 function pintarPeleas(era) {
   const elegidas = PELEAS
     .filter(pelea => era === "todas" || pelea.era === era)
@@ -249,24 +226,19 @@ function pintarPeleas(era) {
   const podio = elegidas.filter(pelea => pelea.puesto <= 3);
   const resto = elegidas.filter(pelea => pelea.puesto > 3);
 
-  // Podio: el cartel alterna de lado (uno a la izquierda, el siguiente a la derecha)
+  // Podio: la foto va una vez a la izquierda y otra a la derecha.
+  // animationDelay hace que las tarjetas aparezcan una detrás de otra
   listaPodio.replaceChildren(...podio.map((pelea, posicion) => {
     const tarjeta = crearTarjetaPodio(pelea, posicion % 2 === 1);
     tarjeta.style.animationDelay = posicion * 80 + "ms";
     return tarjeta;
   }));
 
-  /* Rejilla sin huecos: con 7 peleas, 4 columnas dejaban una fila de 4 y
-     otra de 3 con un hueco, y las tarjetas eran estrechas. Si al quitar la
-     primera quedan filas completas de 3 (7 → 1 + 6, 4 → 1 + 3), la primera
-     sale "destacada" a todo el ancho y el resto en 3 columnas, más anchas. */
+  // Para que no queden huecos: si quitando la primera salen filas de 3
+  // (7 = 1 + 6), la primera va destacada a todo el ancho
   const destacar = resto.length >= 4 && (resto.length - 1) % 3 === 0;
 
-  // Al filtrar por época salen pocas peleas (2 a 4), y mezclar tarjetas
-  // grandes del podio con pequeñas quedaba raro. Así que con un filtro
-  // TODAS salen en grande, con el formato del podio y alternando el lado de
-  // la foto; las del 4 al 10, sin medalla. Sin filtro («Todas»), el top se
-  // ve como siempre: el podio en grande y el resto en la rejilla.
+  // Con un filtro salen pocas, así que las pongo todas en grande
   const enGrande = era !== "todas";
 
   lista.replaceChildren(...resto.map((pelea, posicion) => {
@@ -276,15 +248,18 @@ function pintarPeleas(era) {
     tarjeta.style.animationDelay = posicion * 50 + "ms";
     return tarjeta;
   }));
+  // dataset escribe data-columnas, y el CSS elige la rejilla con él
   lista.dataset.columnas = enGrande ? "grande" : destacar ? 3 : columnasPara(resto.length);
 
+  // hidden oculta un bloque si se queda vacío; textContent pone el contador
   bloquePodio.hidden = podio.length === 0;
   bloqueResto.hidden = resto.length === 0;
 
   contador.textContent = (elegidas.length === 1 ? "1 pelea" : elegidas.length + " peleas") +
     (era === "todas" ? "" : " de " + ERAS[era].toLowerCase());
 
-  // Marco el botón activo (aria-pressed lo anuncia el lector de pantalla)
+  // Marco el botón activo: classList.toggle pone o quita la clase y
+  // aria-pressed le dice al lector de pantalla cuál está pulsado
   botonesFiltro.forEach(boton => {
     const activo = boton.dataset.era === era;
     boton.classList.toggle("activo", activo);
@@ -292,15 +267,11 @@ function pintarPeleas(era) {
   });
 }
 
-/* crearCartel(pelea)
-   Si la pelea tiene poster, devuelve el cartel oficial. Si no, dibuja uno:
-   la parte de arriba (o el lateral, en el podio) de cada tarjeta: el puesto
-   en grande y los dos apellidos enfrentados, en rojo y en azul como las
-   esquinas del octágono. Es decorativo (aria-hidden): el puesto y los
-   nombres completos ya están en el texto de la tarjeta para el lector de
-   pantalla. Así no hace falta ninguna foto y no hay imágenes rotas. */
+/* crearCartel(pelea): la foto de la pelea o, si no tiene, un cartel
+   dibujado con el puesto y los apellidos en rojo y azul (las esquinas).
+   Lleva aria-hidden porque es decoración: el texto ya lo dice todo. */
 function crearCartel(pelea) {
-  // Si hay imagen, llena el hueco y "encuadre" elige qué parte se ve
+  // Con foto, style.objectPosition elige qué parte se ve
   if (pelea.poster) {
     const imagen = crearImagen(pelea, "pelea-cartel con-poster");
     if (pelea.encuadre) imagen.style.objectPosition = pelea.encuadre;
@@ -311,8 +282,8 @@ function crearCartel(pelea) {
   cartel.className = "pelea-cartel";
   cartel.setAttribute("aria-hidden", "true");
 
-  // Por defecto, la última palabra del nombre. "cortos" lo cambia cuando
-  // eso no sirve: en "Zhang Weili" el apellido va primero
+  // Apellido = última palabra (split la parte y slice(-1) coge la última).
+  // Con la desestructuración [rojo, azul] saco los dos de una vez
   const apellido = nombre => nombre.split(" ").slice(-1)[0];
   const [rojo, azul] = pelea.cortos || [apellido(pelea.rojo), apellido(pelea.azul)];
   cartel.append(
@@ -324,10 +295,9 @@ function crearCartel(pelea) {
   return cartel;
 }
 
-/* crearImagen(pelea, clase)
-   El <img> de la pelea, con lazy loading. alt vacío: es decorativa, porque
-   los nombres y el evento ya están escritos en la tarjeta. width y height
-   solo reservan el hueco mientras carga (el tamaño real lo pone el CSS). */
+/* crearImagen(pelea, clase): el <img> de la pelea.
+   alt vacío porque es decorativa (los nombres ya están escritos).
+   width y height reservan el hueco para que la página no salte al cargar. */
 function crearImagen(pelea, clase) {
   const imagen = document.createElement("img");
   imagen.className = clase;
@@ -335,15 +305,14 @@ function crearImagen(pelea, clase) {
   imagen.alt = "";
   imagen.width = 700;
   imagen.height = 1000;
-  // La foto del número 1 es lo primero que se ve: va sin lazy y con
-  // prioridad alta. Las demás se cargan al acercarse a ellas
+  // La del número 1 se ve nada más entrar: fetchPriority "high" la carga
+  // antes. Las demás llevan loading "lazy" y cargan al acercarme a ellas
   if (pelea.puesto === 1) imagen.fetchPriority = "high";
   else imagen.loading = "lazy";
   return imagen;
 }
 
-/* crearCabecera(pelea)
-   Fila con la fecha a la izquierda y la época en una pastilla a la derecha. */
+// crearCabecera(pelea): la fecha y la época en una fila (append mete varios hijos)
 function crearCabecera(pelea) {
   const cabecera = document.createElement("div");
   cabecera.className = "pelea-cabecera";
@@ -354,9 +323,9 @@ function crearCabecera(pelea) {
   return cabecera;
 }
 
-/* crearLugar(pelea)
-   "UFC 189 · MGM Grand Garden Arena, Las Vegas". Si la arena está en
-   arenas.html, su nombre es un enlace que lleva directamente a su tarjeta. */
+/* crearLugar(pelea): "UFC 189 · MGM Grand Garden Arena, Las Vegas".
+   Si la arena está en arenas.html, su nombre es un <a> con #ancla que
+   lleva directo a su tarjeta. */
 function crearLugar(pelea) {
   const lugar = crearTexto("p", pelea.evento + " · ", "pelea-lugar");
   if (pelea.ancla) {
@@ -371,12 +340,9 @@ function crearLugar(pelea) {
   return lugar;
 }
 
-/* crearTarjetaPelea(pelea, destacada)
-   Tarjeta de la rejilla (puestos 4 a 10). Estructura:
-   li.pelea > cartel + div.pelea-texto con la cabecera (fecha + época), el
-   título (h4) con el puesto, evento y lugar, lo que se jugaban, el
-   resultado y la historia. El texto va en su propio div para que la
-   tarjeta destacada pueda poner el cartel a un lado y el texto al otro. */
+/* crearTarjetaPelea(pelea, destacada): tarjeta pequeña de la rejilla.
+   Un <li> con la foto y un div con el texto (así la destacada puede
+   poner la foto a un lado y el texto al otro). */
 function crearTarjetaPelea(pelea, destacada) {
   const tarjeta = document.createElement("li");
   tarjeta.className = "pelea" + (destacada ? " destacada" : "");
@@ -396,9 +362,8 @@ function crearTarjetaPelea(pelea, destacada) {
   return tarjeta;
 }
 
-/* crearTitulo(pelea)
-   h4 con el puesto escondido a la vista ("Puesto 4: ") pero leído por el
-   lector de pantalla, porque el número grande del cartel es decorativo. */
+/* crearTitulo(pelea): el <h4>. "Puesto 4: " va con la clase solo-lectores:
+   no se ve, pero el lector de pantalla lo lee. */
 function crearTitulo(pelea) {
   const titulo = crearTexto("h4", "", "pelea-titulo");
   titulo.append(
@@ -408,15 +373,9 @@ function crearTitulo(pelea) {
   return titulo;
 }
 
-/* crearTarjetaPodio(pelea, invertida)
-   Tarjeta grande a todo el ancho para los puestos 1, 2 y 3: el cartel a un
-   lado y, al otro, el sello con la medalla, cabecera, título, lugar, lo que
-   se jugaban, el resultado, la historia en varios párrafos y tres datos
-   clave (<dl>). La clase puesto-1/2/3 le da el color oro, plata o bronce.
-   "invertida" pone el cartel a la derecha para que no queden todas iguales.
-   También sirve para una pelea del 4 al 10 enseñada en grande (ver
-   pintarPeleas): entonces no lleva medalla (clase "sin-medalla", en rojo),
-   su historia es el único párrafo y no tiene casillas de datos. */
+/* crearTarjetaPodio(pelea, invertida): tarjeta grande a todo el ancho.
+   La clase puesto-1/2/3 le da color oro, plata o bronce; las del 4 al 10
+   van con "sin-medalla". "invertida" pone la foto a la derecha. */
 function crearTarjetaPodio(pelea, invertida) {
   const enPodio = pelea.puesto <= 3;
   const tarjeta = document.createElement("li");
@@ -444,7 +403,7 @@ function crearTarjetaPodio(pelea, invertida) {
     detalle
   );
 
-  // Tres datos clave (solo las del podio los tienen)
+  // Tres datos clave en una lista de definición: <dl> con <dt> y <dd>
   if (pelea.datos) {
     const datos = document.createElement("dl");
     datos.className = "iconica-datos";
@@ -456,8 +415,7 @@ function crearTarjetaPodio(pelea, invertida) {
     texto.append(datos);
   }
 
-  // En grande la foto es casi cuadrada y se recorta por los lados:
-  // "encuadreGrande" (opcional) elige otra parte para que no se corte nadie
+  // En grande la foto se recorta más: encuadreGrande evita cortar a nadie
   const cartel = crearCartel(pelea);
   if (pelea.encuadreGrande) cartel.style.objectPosition = pelea.encuadreGrande;
 
@@ -465,7 +423,8 @@ function crearTarjetaPodio(pelea, invertida) {
   return tarjeta;
 }
 
-// Eventos: cada botón del filtro repinta el top y guarda la elección
+// addEventListener("click"): cada botón repinta el top y guarda la época
+// con localStorage.setItem (se queda aunque cierre el navegador)
 botonesFiltro.forEach(boton => {
   boton.addEventListener("click", () => {
     pintarPeleas(boton.dataset.era);
@@ -473,6 +432,6 @@ botonesFiltro.forEach(boton => {
   });
 });
 
-// Al cargar: la última época elegida (si es válida) o todas
+// Al cargar leo la época guardada; "in ERAS" comprueba que es válida
 const eraGuardada = localStorage.getItem(CLAVE_ERA);
 pintarPeleas(eraGuardada in ERAS ? eraGuardada : "todas");

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <!-- Sin esta línea el móvil "finge" ser una pantalla de ordenador y las @media no funcionan -->
+    <!-- viewport: sin esto el móvil finge ser un ordenador y las @media no funcionan -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Buscador de luchadores de MMA con datos de la API de API-Sports.">
     <title>MMA Fighters · Buscador de luchadores</title>
@@ -21,9 +21,8 @@
     <!-- Hoja de estilos propia -->
     <link rel="stylesheet" href="css/estilos.css">
 
-    <!-- defer: el script se descarga en paralelo pero se ejecuta cuando el HTML ya está leído,
-         así getElementById encuentra los elementos aunque el <script> esté en el <head>.
-         Los scripts con defer se ejecutan en orden: primero api.js (lo común) y luego main.js -->
+    <!-- defer: el script se descarga a la vez pero se ejecuta con el HTML ya leído,
+         y en orden: primero api.js (lo común) y luego main.js -->
     <script src="js/api.js" defer></script>
     <script src="js/main.js" defer></script>
     <!-- Menú hamburguesa para móvil y tablet -->
@@ -53,9 +52,7 @@
 
     <main>
 
-        <!-- Portada: lo primero que se ve. Título grande, dos botones (ir al
-             buscador o al Hall of Fame) y unas cifras de lo que hay en la web.
-             Es HTML fijo: no hace ninguna petición a la API -->
+        <!-- Portada: título, dos botones y cifras. HTML fijo, sin pedir nada a la API -->
         <section class="portada" aria-labelledby="titulo-principal">
             <p class="etiqueta">Cartelera UFC · Datos en directo de API-Sports</p>
             <h1 id="titulo-principal">Luchadores, leyendas y noches <span class="portada-rojo">históricas</span></h1>
@@ -64,7 +61,7 @@
                 <a class="portada-boton" href="#luchadores">Buscar luchador</a>
                 <a class="portada-boton-borde" href="leyendas.html">Ver el Hall of Fame</a>
             </div>
-            <!-- Cifras: una lista de definiciones (número = dd, qué es = dt) -->
+            <!-- Cifras en una lista de definición: <dt> qué es y <dd> el número -->
             <dl class="portada-cifras">
                 <div><dt>Divisiones</dt><dd>11</dd></div>
                 <div><dt>Cromos</dt><dd>44</dd></div>
@@ -73,8 +70,7 @@
             </dl>
         </section>
 
-        <!-- Accesos a las otras secciones: tarjetas con foto que son enlaces.
-             Así lo más vistoso de la web se ve desde la portada -->
+        <!-- Accesos a las otras páginas: tarjetas con foto que son enlaces -->
         <nav class="explora" aria-label="Secciones de la web">
             <ul class="explora-lista">
                 <li>
@@ -115,23 +111,23 @@
 
             <h2 id="titulo-luchadores" class="seccion-titulo">Luchadores</h2>
 
-            <!-- Controles: buscador arriba y, debajo, las divisiones oficiales de la UFC -->
+            <!-- Buscador arriba y las divisiones debajo -->
             <div class="controles">
 
-                <!-- Es un <form> para que también se pueda buscar pulsando Enter -->
+                <!-- Es un <form> para poder buscar también con Enter -->
                 <form id="form-busqueda" class="busqueda" role="search">
                     <label for="buscador">Buscar luchador por nombre</label>
                     <div class="busqueda-fila">
-                        <!-- minlength=3: la API no busca con menos de 3 letras.
-                             list="sugerencias": el navegador propone nombres mientras se escribe -->
+                        <!-- minlength=3: la API no busca con menos letras.
+                             list="sugerencias": enlaza con el <datalist> de abajo -->
                         <input type="search" id="buscador" name="buscador" list="sugerencias"
                                placeholder="Ej.: Pantoja, Gane, Topuria…" minlength="3" required autocomplete="off">
                         <button type="submit">Buscar</button>
                     </div>
-                    <!-- Sugerencias: nombres de luchadores que ya han llegado de la API (los rellena main.js) -->
+                    <!-- <datalist>: sugerencias al escribir (las rellena main.js) -->
                     <datalist id="sugerencias"></datalist>
 
-                    <!-- Búsquedas recientes (localStorage). Oculto hasta que haya alguna -->
+                    <!-- Búsquedas recientes (localStorage). hidden hasta que haya alguna -->
                     <div id="recientes" class="recientes" hidden>
                         <span class="recientes-titulo">Recientes:</span>
                         <div id="lista-recientes" class="lista-recientes"></div>
@@ -139,8 +135,7 @@
                     </div>
                 </form>
 
-                <!-- Divisiones: solo las 11 oficiales de la UFC (8 masculinas y 3 femeninas).
-                     Los botones los crea main.js a partir de la API (endpoint /categories) -->
+                <!-- Las 11 divisiones oficiales. Los botones los crea main.js con /categories -->
                 <div class="divisiones">
                     <p class="divisiones-titulo" id="titulo-divisiones">O elige una división</p>
                     <div class="grupo-divisiones">
@@ -155,18 +150,16 @@
 
             </div>
 
-            <!-- Mensaje de estado: "Cargando…", errores o el número de resultados.
-                 aria-live hace que los lectores de pantalla lo lean cuando cambia -->
+            <!-- Estado (cargando, error, resultados). aria-live: el lector lo lee al cambiar -->
             <p id="estado" class="estado" aria-live="polite">Cargando luchadores…</p>
 
             <!-- Aquí main.js crea una tarjeta <article> por luchador -->
             <div id="resultados" class="rejilla"></div>
 
-            <!-- Alterna entre ver solo el ranking UFC o todos los luchadores de la categoría.
-                 No pide nada a la API: filtra la lista que ya llegó -->
+            <!-- Ver solo el ranking o todos (sin pedir nada a la API) -->
             <button type="button" id="ver-todos" class="boton-secundario" hidden>Ver todos</button>
 
-            <!-- Paginación: oculta hasta que haya más de una página -->
+            <!-- Paginación: hidden hasta que haya más de una página -->
             <nav id="paginacion" class="paginacion" aria-label="Páginas de resultados" hidden>
                 <button type="button" id="pagina-anterior">← Anterior</button>
                 <span id="texto-pagina"></span>
@@ -175,10 +168,9 @@
 
         </section>
 
-        <!-- Vista de detalle. <dialog> con showModal() ya bloquea el fondo, se cierra
-             con Escape y devuelve el foco al botón que lo abrió (accesible sin trabajo extra).
-             El padding va en el div interior para que un clic en el fondo oscuro sea
-             un clic en el propio <dialog> y así poder cerrarlo -->
+        <!-- Ficha en un <dialog>: con showModal() bloquea el fondo, se cierra con
+             Escape y devuelve el foco solo. El padding va en el div de dentro para
+             que un clic fuera caiga en el propio <dialog> y lo cierre -->
         <dialog id="detalle" class="detalle" aria-labelledby="detalle-titulo">
             <div class="detalle-caja">
                 <button type="button" id="detalle-cerrar" class="detalle-cerrar" aria-label="Cerrar ficha">×</button>

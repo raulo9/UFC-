@@ -1,45 +1,35 @@
 /* js/easter-egg.js — Huevo de pascua: "The King is back"
-   ------------------------------------------------------------------
-   Si escribes K-I-N-G con el teclado en cualquier página (sin estar dentro
-   de un campo de texto), sale a pantalla completa la frase de Conor McGregor
-   con los colores de la bandera de Irlanda y suena su audio.
-
-   Cómo funciona:
-     1. Escucho "keydown" en todo el documento y guardo las últimas letras
-        pulsadas en un texto corto (solo las 4 últimas).
-     2. Si ese texto es "king", creo la capa con createElement y reproduzco
-        el audio con la API de Audio del navegador.
-     3. La capa se cierra sola cuando acaba el audio, o antes con un clic o
-        con la tecla Escape.
-   No usa la API de MMA: es solo un detalle divertido.
-   Código escrito con ayuda de una IA (Claude) y revisado por mí.
-   ------------------------------------------------------------------ */
+   Si escribo K-I-N-G en cualquier página (fuera de un campo de texto), sale
+   a pantalla completa la frase de McGregor con los colores de Irlanda y
+   suena su audio. Se cierra solo al acabar el audio, con un clic o con Esc.
+   No usa la API: es solo un detalle divertido.
+   Hecho con ayuda de una IA (Claude) y revisado por mí. */
 
 "use strict";
 
 const CLAVE_SECRETA = "king";
 const AUDIO_KING = "audio/king-is-back.mp3";
-// Foto de McGregor gritando. Si algún día está recortada (PNG sin fondo),
-// basta con cambiar esta ruta: el CSS ya funde los bordes en los dos casos
 const FOTO_KING = "img/gritomcgregor.jpg";
-const DURACION_MINIMA = 4000; // ms: si el audio no suena, la capa se ve al menos esto
+const DURACION_MINIMA = 4000; // ms que se ve la capa si el audio no suena
 
-let teclasPulsadas = "";
-let capaKing = null; // la capa que se está viendo (null si no hay ninguna)
+let teclasPulsadas = "";  // las últimas letras escritas
+let capaKing = null;      // la capa que se ve ahora (null si no hay)
 
+// keydown: escucho cada tecla que se pulsa en toda la página
 document.addEventListener("keydown", (evento) => {
   if (evento.key === "Escape" && capaKing) {
     cerrarKing();
     return;
   }
 
-  // Si se está escribiendo en el buscador u otro campo, no cuenta
+  // Si se escribe en el buscador u otro campo, no cuenta
   const etiqueta = evento.target.tagName;
   if (etiqueta === "INPUT" || etiqueta === "TEXTAREA" || etiqueta === "SELECT") return;
 
-  // Solo letras sueltas (evento.key de 1 carácter), sin Ctrl/Alt/Cmd
+  // Solo letras sueltas, sin Ctrl, Alt ni Cmd
   if (evento.key.length !== 1 || evento.ctrlKey || evento.altKey || evento.metaKey) return;
 
+  // Guardo solo las 4 últimas letras con slice y las comparo con "king"
   teclasPulsadas = (teclasPulsadas + evento.key.toLowerCase()).slice(-CLAVE_SECRETA.length);
   if (teclasPulsadas === CLAVE_SECRETA) {
     teclasPulsadas = "";
@@ -47,19 +37,17 @@ document.addEventListener("keydown", (evento) => {
   }
 });
 
-/* mostrarKing()
-   Crea la capa con la foto de McGregor y la frase. Cada parte va en su <span> con su color de la
-   bandera de Irlanda (verde, blanco y naranja) y una animación que la hace
-   entrar "de golpe", una detrás de otra (animationDelay). */
+/* mostrarKing(): creo la capa con createElement. Cada trozo de la frase es
+   un <span> con un color de la bandera y entra uno detrás de otro gracias a
+   animationDelay. */
 function mostrarKing() {
   if (capaKing) return; // ya se está viendo
 
   capaKing = document.createElement("div");
   capaKing.className = "capa-king";
-  capaKing.setAttribute("role", "alert"); // el lector de pantalla lo anuncia
+  capaKing.setAttribute("role", "alert"); // role="alert": el lector de pantalla lo lee
 
-  // McGregor gritando: sube desde abajo, detrás de las letras. Es decorativa
-  // (alt vacío): lo importante para el lector de pantalla es la frase
+  // Foto decorativa (alt vacío): lo importante es la frase
   const foto = document.createElement("img");
   foto.className = "king-foto";
   foto.src = FOTO_KING;
@@ -82,7 +70,7 @@ function mostrarKing() {
     frase.append(trozo);
   });
 
-  // La firma, con la bandera hecha con tres franjas de CSS
+  // La firma, con la bandera de Irlanda hecha con CSS (tres franjas)
   const firma = document.createElement("p");
   firma.className = "firma-king";
   const bandera = document.createElement("span");
@@ -94,8 +82,8 @@ function mostrarKing() {
   capaKing.addEventListener("click", cerrarKing);
   document.body.append(capaKing);
 
-  // El audio. play() devuelve una promesa: si el navegador no deja
-  // reproducirlo, la capa se cierra sola pasado un rato.
+  // new Audio reproduce el sonido. play() devuelve una promesa: si el
+  // navegador no deja sonar el audio (catch), cierro la capa pasado un rato
   const audio = new Audio(AUDIO_KING);
   capaKing.audio = audio;
   audio.addEventListener("ended", cerrarKing);
@@ -104,8 +92,7 @@ function mostrarKing() {
   });
 }
 
-/* cerrarKing()
-   Para el audio y quita la capa con una pequeña animación de salida. */
+// cerrarKing(): paro el audio y quito la capa tras su animación de salida
 function cerrarKing() {
   if (!capaKing) return;
   const capa = capaKing;
@@ -116,8 +103,7 @@ function cerrarKing() {
   setTimeout(() => capa.remove(), 300);
 }
 
-/* crearTexto: en index.html y leyendas.html ya existe (js/api.js). En
-   diseno.html no se carga api.js, así que si no existe la defino aquí. */
+// diseno.html no carga api.js: si crearTexto no existe, la defino aquí
 if (typeof crearTexto !== "function") {
   window.crearTexto = function (etiqueta, texto, clase) {
     const elemento = document.createElement(etiqueta);
