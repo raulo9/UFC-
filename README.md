@@ -4,7 +4,7 @@ Web sobre la UFC hecha con **HTML, CSS y JavaScript puro**, sin librerías ni fr
 
 **🔗 Web en directo: [raulo9.github.io/web-ufc-cartelera](https://raulo9.github.io/web-ufc-cartelera/)**
 
-Proyecto de la asignatura de **Interfaces Web** (2.º DAW).
+Proyecto de la asignatura de **Diseño de Interfaces Web** (2.º DAW).
 
 ![Portada de la web](capturas/portada.jpg)
 
